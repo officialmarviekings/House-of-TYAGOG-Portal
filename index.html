@@ -611,6 +611,27 @@ async function approveApplication(id){
   loadApplications();
   loadMembers();
 }
+  setInterval(function(){
+  if (!currentMember) return;
+
+  allMembers.forEach(function(m){
+    const detail = document.getElementById('member-' + m.id);
+    if (!detail || document.getElementById('bday-' + m.id)) return;
+    const p = document.createElement('p');
+    p.id = 'bday-' + m.id;
+    p.innerHTML = '<strong>Birthday:</strong> ' + esc(birthdayText(m));
+    detail.insertBefore(p, detail.firstChild);
+  });
+
+  const myCard = document.getElementById('my-details-card');
+  if (myCard && !document.getElementById('my-bday')){
+    const p = document.createElement('p');
+    p.id = 'my-bday';
+    p.style.cssText = 'font-size:14px;line-height:1.8;color:#dbe4f3;margin-top:12px';
+    p.innerHTML = '<strong>Birthday:</strong> ' + esc(birthdayText(currentMember));
+    myCard.appendChild(p);
+  }
+}, 1200);
 </script>
 </body>
 </html>
