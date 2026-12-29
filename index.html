@@ -27,7 +27,7 @@ button:disabled{opacity:.6;cursor:wait}
 .hidden{display:none}
 .app{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px;margin-top:18px;background:var(--mid)}
 .app h3{font-family:'Marcellus',serif;font-size:22px;color:var(--light-gold);margin-bottom:10px}
-.app p{font-size:14px;line-height:1.7;color:#dbe4f3}
+.app p{font-size:14px;line-height:1.8;color:#dbe4f3;word-break:break-word}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .approve{background:#b7e332}
 .reject{background:transparent;border:1px solid #ff9aa2;color:#ff9aa2}
@@ -96,6 +96,11 @@ const supabaseClient = window.supabase.createClient(
 );
 let currentMember = null;
 
+function esc(v){
+  return String(v == null ? '-' : v)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
 async function showDashboard(member){
   currentMember = member;
   document.getElementById('login-card').classList.add('hidden');
@@ -131,17 +136,29 @@ async function loadMembers(){
   box.innerHTML = data.map(function(m){
     const pic = m.avatar_url
       ? '<img class="member-pic" src="' + m.avatar_url + '">'
-      : '<div class="member-initial">' + m.full_name.charAt(0) + '</div>';
+      : '<div class="member-initial">' + esc(m.full_name.charAt(0)) + '</div>';
     return '<div class="app">' +
       '<div class="member-head" onclick="toggleMember(\'' + m.id + '\')">' + pic +
-      '<div><h3 style="margin-bottom:4px">' + m.full_name + '</h3>' +
-      '<p>' + m.member_code + '<br>' + m.department_code + ' | ' + m.classification + ' | ' + m.role.toUpperCase() + '</p>' +
-      '<span class="tap-hint">Tap for details</span></div></div>' +
-      '<div id="member-' + m.id + '" class="member-details hidden">' +
-      '<p><strong>Phone:</strong> ' + (m.phone || '-') + '<br>' +
-      '<strong>Email:</strong> ' + (m.email || '-') + '<br>' +
-      '<strong>Status:</strong> ' + m.status + '<br>' +
-      '<strong>Date Joined:</strong> ' + (m.date_joined || '-') + '</p></div></div>';
+      '<div><h3 style="margin-bottom:4px">' + esc(m.full_name) + '</h3>' +
+      '<p>' + esc(m.member_code) + '<br>' + esc(m.department_code) + ' | ' + esc(m.classification) + ' | ' + esc(m.role.toUpperCase()) + '</p>' +
+      '<span class="tap-hint">Tap for full details</span></div></div>' +
+      '<div id="member-' + m.id + '" class="member-details hidden"><p>' +
+      '<strong>Phone:</strong> ' + esc(m.phone) + '<br>' +
+      '<strong>Email:</strong> ' + esc(m.email) + '<br>' +
+      '<strong>Gender:</strong> ' + esc(m.gender) + '<br>' +
+      '<strong>Date of Birth:</strong> ' + esc(m.date_of_birth) + '<br>' +
+      '<strong>Address:</strong> ' + esc(m.address) + '<br>' +
+      '<strong>Date Joined TYAGOG:</strong> ' + esc(m.date_joined) + '<br>' +
+      '<strong>Department:</strong> ' + esc(m.department_code) + '<br>' +
+      '<strong>Preferred Departments:</strong> ' + esc((m.preferred_departments || []).join(', ') || '-') + '<br>' +
+      '<strong>Classification:</strong> ' + esc(m.classification) + '<br>' +
+      '<strong>Role:</strong> ' + esc(m.role) + '<br>' +
+      '<strong>Status:</strong> ' + esc(m.status) + '<br>' +
+      '<strong>Skills:</strong> ' + esc(m.skills) + '<br>' +
+      '<strong>Emergency Contact:</strong> ' + esc(m.emergency_contact) + '<br>' +
+      '<strong>Church Status:</strong> ' + esc(m.church_status) + '<br>' +
+      '<strong>Reason for Joining:</strong> ' + esc(m.reason_for_joining) +
+      '</p></div></div>';
   }).join('');
 }
 
@@ -158,17 +175,17 @@ async function loadApplications(){
   msg.textContent = '';
   box.innerHTML = data.map(function(app){
     return '<div class="app" id="app-' + app.id + '">' +
-      '<h3>' + app.full_name + '</h3>' +
-      '<p><strong>Phone:</strong> ' + app.phone + '<br>' +
-      '<strong>Email:</strong> ' + app.email + '<br>' +
-      '<strong>Gender:</strong> ' + app.gender + ' | <strong>Born:</strong> ' + app.date_of_birth + '<br>' +
-      '<strong>Address:</strong> ' + app.address + '<br>' +
-      '<strong>Joined TYAGOG:</strong> ' + app.date_joined + '<br>' +
-      '<strong>Preferred:</strong> ' + (app.preferred_departments || []).join(', ') + '<br>' +
-      '<strong>Skills:</strong> ' + app.skills + '<br>' +
-      '<strong>Emergency:</strong> ' + app.emergency_contact + '<br>' +
-      '<strong>Church:</strong> ' + app.church_status + '<br>' +
-      '<strong>Why:</strong> ' + (app.reason_for_joining || '-') + '</p>' +
+      '<h3>' + esc(app.full_name) + '</h3>' +
+      '<p><strong>Phone:</strong> ' + esc(app.phone) + '<br>' +
+      '<strong>Email:</strong> ' + esc(app.email) + '<br>' +
+      '<strong>Gender:</strong> ' + esc(app.gender) + ' | <strong>Born:</strong> ' + esc(app.date_of_birth) + '<br>' +
+      '<strong>Address:</strong> ' + esc(app.address) + '<br>' +
+      '<strong>Joined TYAGOG:</strong> ' + esc(app.date_joined) + '<br>' +
+      '<strong>Preferred:</strong> ' + esc((app.preferred_departments || []).join(', ')) + '<br>' +
+      '<strong>Skills:</strong> ' + esc(app.skills) + '<br>' +
+      '<strong>Emergency:</strong> ' + esc(app.emergency_contact) + '<br>' +
+      '<strong>Church:</strong> ' + esc(app.church_status) + '<br>' +
+      '<strong>Why:</strong> ' + esc(app.reason_for_joining) + '</p>' +
       '<div class="row"><div><label>Department</label>' +
       '<select id="dept-' + app.id + '"><option>SIN</option><option>DRA</option><option>KEY</option><option>DRM</option><option>CON</option></select></div>' +
       '<div><label>Classification</label>' +
@@ -199,7 +216,15 @@ async function approveApplication(id){
     classification: cls,
     role: 'member',
     status: 'active',
-    date_joined: app.date_joined
+    date_joined: app.date_joined,
+    date_of_birth: app.date_of_birth,
+    gender: app.gender,
+    address: app.address,
+    skills: app.skills,
+    emergency_contact: app.emergency_contact,
+    church_status: app.church_status,
+    reason_for_joining: app.reason_for_joining,
+    preferred_departments: app.preferred_departments
   });
   if (error){ alert('Approval failed: ' + error.message); return; }
   await supabaseClient.from('applications').update({status:'approved'}).eq('id', id);
@@ -274,4 +299,4 @@ document.getElementById('logout-button').addEventListener('click', async functio
 })();
 </script>
 </body>
-</html> 
+</html>
