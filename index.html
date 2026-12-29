@@ -66,6 +66,11 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
       <button id="avatar-button" type="button">Upload Picture</button>
       <p class="message" id="avatar-message"></p>
         </div>
+        <div class="card hidden" id="members-card">
+      <h2>Member Directory</h2>
+      <div id="members"></div>
+      <p class="message" id="members-message"></p>
+        </div>
     <div class="card hidden" id="applications-card">
       <h2>Pending Applications</h2>
       <div id="applications"></div>
@@ -93,10 +98,29 @@ async function showDashboard(member){
     img.src = member.avatar_url;
     img.classList.remove('hidden');
     }
-  if (member.role === 'md' || member.role === 'admin') loadApplications();
+  if (member.role === 'md' || member.role === 'admin'){ loadApplications(); loadMembers(); }
+
+async function loadMembers(){
+  const card = document.getElementById('members-card');
+  const box = document.getElementById('members');
+  const msg = document.getElementById('members-message');
+  card.classList.remove('hidden');
+  const { data, error } = await supabaseClient
+    .from('members').select('*').order('full_name',{ascending:true});
+  if (error){ msg.textContent='Could not load members.'; msg.className='message error'; return; }
+  msg.textContent = data.length + ' member(s)';
+  msg.className = 'message success';
+  box.innerHTML = data.map(function(m){
+    const pic = m.avatar_url
+      ? '<img src="'+m.avatar_url+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">'
+      : '<div style="width:64px;height:64px;border-radius:50%;background:var(--royal);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-size:24px;color:var(--gold)">'+m.full_name.charAt(0)+'</div>';
+    return '<div class="app" style="display:flex;gap:16px;align-items:center">' + pic +
+      '<div><h3 style="margin-bottom:4px">'+m.full_name+'</h3>' +
+      '<p>'+m.member_code+'<br>'+m.department_code+' | '+m.classification+' | '+m.role.toUpperCase()+'<br>'+(m.phone||'')+'</p></div></div>';
+  }).join('');
 }
 
-async function loadApplications(){
+  async function loadApplications(){
   const card = document.getElementById('applications-card');
   const box = document.getElementById('applications');
   const msg = document.getElementById('applications-message');
