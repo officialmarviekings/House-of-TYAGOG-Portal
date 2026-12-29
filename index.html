@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Member Portal | House of TYAGOG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --deep:#080D18;
+  --royal:#111D32;
+  --mid:#172943;
+  --gold:#D4AF37;
+  --light-gold:#EBD58A;
+  --offwhite:#F5F4F0;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Manrope',sans-serif;
+  background:radial-gradient(circle at center,rgba(212,175,55,.10),transparent 45%),var(--deep);
+  color:#fff;
+  min-height:100svh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+.card{
+  width:100%;
+  max-width:440px;
+  background:var(--royal);
+  border:1px solid rgba(212,175,55,.35);
+  border-radius:24px;
+  padding:40px 32px;
+  text-align:center;
+}
+.eyebrow{
+  color:var(--gold);
+  letter-spacing:.32em;
+  font-size:11px;
+  font-weight:800;
+  text-transform:uppercase;
+}
+h1{
+  font-family:'Cinzel',serif;
+  font-size:clamp(30px,8vw,42px);
+  line-height:1.1;
+  margin:16px 0 8px;
+  text-transform:uppercase;
+}
+.tagline{
+  font-family:'Marcellus',serif;
+  font-size:19px;
+  color:var(--light-gold);
+  margin-bottom:32px;
+}
+label{
+  display:block;
+  text-align:left;
+  font-size:13px;
+  font-weight:700;
+  margin:18px 0 8px;
+}
+input{
+  width:100%;
+  padding:16px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.25);
+  background:var(--mid);
+  color:#fff;
+  font-size:16px;
+  font-family:inherit;
+}
+input:focus{
+  outline:2px solid var(--gold);
+  border-color:transparent;
+}
+button{
+  width:100%;
+  margin-top:28px;
+  padding:16px;
+  border:0;
+  border-radius:999px;
+  background:var(--gold);
+  color:var(--deep);
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  cursor:pointer;
+  font-family:inherit;
+}
+button:disabled{opacity:.6;cursor:wait}
+.links{
+  margin-top:24px;
+  display:flex;
+  justify-content:space-between;
+  font-size:14px;
+}
+.links a{color:var(--light-gold);text-decoration:none;font-weight:700}
+.message{
+  margin-top:20px;
+  font-size:14px;
+  line-height:1.6;
+  min-height:22px;
+}
+.error{color:#ff9aa2}
+.success{color:#b7e332}
+.hidden{display:none}
+.member-code{
+  color:var(--gold);
+  font-weight:800;
+  letter-spacing:.08em;
+  margin:12px 0;
+}
+</style>
+</head>
+<body>
+
+<main class="card" id="login-card">
+  <p class="eyebrow">House of TYAGOG</p>
+  <h1>Member Portal</h1>
+  <p class="tagline">Built for the Kingdom. Built to Last.</p>
+
+  <form id="login-form">
+    <label for="member-code">Member Code</label>
+    <input id="member-code" placeholder="HOT-KEY-EXE-180801001" required autocomplete="username">
+
+    <label for="password">Password</label>
+    <input id="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+
+    <button type="submit" id="login-button">Sign In</button>
+  </form>
+
+  <div class="links">
+    <a href="register.html">Create Account</a>
+    <a href="forgot-password.html">Forgot Password?</a>
+  </div>
+
+  <p class="message" id="message"></p>
+</main>
+
+<main class="card hidden" id="dashboard-card">
+  <p class="eyebrow">Welcome</p>
+  <h1 id="member-name">Member</h1>
+  <p class="member-code" id="member-code-display"></p>
+  <p class="tagline" id="member-role"></p>
+  <p>You are signed in to the House of TYAGOG Member Portal.</p>
+  <button id="sign-out">Sign Out</button>
+</main>
+
+<script>
+const supabaseClient = window.supabase.createClient(
+  'https://axxoadsuldobribnjupc.supabase.co',
+  'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
+);
+
+const loginCard = document.getElementById('login-card');
+const dashboardCard = document.getElementById('dashboard-card');
+const message = document.getElementById('message');
+const button = document.getElementById('login-button');
+
+async function showDashboard(user) {
+  const { data, error } = await supabaseClient
+    .from('members')
+    .select('full_name, member_code, role, classification')
+    .eq('auth_user_id', user.id)
+    .single();
+
+  if (error || !data) {
+    message.textContent = 'Login worked, but your member record could not be loaded.';
+    message.className = 'message error';
+    return;
+  }
+
+  document.getElementById('member-name').textContent = data.full_name;
+  document.getElementById('member-code-display').textContent = data.member_code;
+  document.getElementById('member-role').textContent =
+    data.role.toUpperCase() + ' · ' + data.classification;
+
+  loginCard.classList.add('hidden');
+  dashboardCard.classList.remove('hidden');
+}
+
+document.getElementById('login-form').addEventListener('submit', async function (event) {
+  event.preventDefault();
+  button.disabled = true;
+  button.textContent = 'Signing In...';
+  message.textContent = '';
+
+  const code = document.getElementById('member-code').value.trim().toUpperCase();
+  const password = document.getElementById('password').value;
+
+  const { data: email, error: lookupError } = await supabaseClient
+    .rpc('get_email_by_member_code', { code: code });
+
+  if (lookupError || !email) {
+    message.textContent = 'Member code not found. Check it and try again.';
+    message.className = 'message error';
+    button.disabled = false;
+    button.textContent = 'Sign In';
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    message.textContent = 'Incorrect password. Try again.';
+    message.className = 'message error';
+    button.disabled = false;
+    button.textContent = 'Sign In';
+    return;
+  }
+
+  await showDashboard(data.user);
+});
+
+document.getElementById('sign-out').addEventListener('click', async function () {
+  await supabaseClient.auth.signOut();
+  dashboardCard.classList.add('hidden');
+  loginCard.classList.remove('hidden');
+  button.disabled = false;
+  button.textContent = 'Sign In';
+});
+
+supabaseClient.auth.getSession().then(async function (result) {
+  if (result.data.session) {
+    await showDashboard(result.data.session.user);
+  }
+});
+</script>
+
+</body>
+</html>
