@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register | House of TYAGOG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --deep:#080D18; --royal:#111D32; --mid:#172943;
+  --gold:#D4AF37; --light-gold:#EBD58A;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Manrope',sans-serif;
+  background:var(--deep); color:#fff;
+  padding:32px 20px 60px;
+}
+.wrap{max-width:640px;margin:auto}
+.eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+h1{font-family:'Cinzel',serif;font-size:clamp(30px,8vw,44px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
+.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:36px}
+form{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:32px 26px}
+label{display:block;font-size:13px;font-weight:700;margin:20px 0 8px}
+input,select,textarea{
+  width:100%;padding:15px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.25);
+  background:var(--mid);color:#fff;font-size:16px;font-family:inherit;
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:transparent}
+.departments{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.departments label{
+  margin:0;padding:14px;border:1px solid rgba(255,255,255,.25);
+  border-radius:12px;background:var(--mid);font-weight:600;cursor:pointer;
+}
+.departments input{width:auto;margin-right:8px}
+button{
+  width:100%;margin-top:32px;padding:16px;border:0;border-radius:999px;
+  background:var(--gold);color:var(--deep);font-size:15px;font-weight:800;
+  letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit;
+}
+button:disabled{opacity:.6;cursor:wait}
+.message{margin-top:20px;font-size:15px;line-height:1.6;text-align:center;min-height:24px}
+.error{color:#ff9aa2}.success{color:#b7e332}
+.back{display:block;text-align:center;margin-top:24px;color:var(--light-gold);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">House of TYAGOG</p>
+  <h1>Register</h1>
+  <p class="tagline">There is room to grow.</p>
+
+  <form id="register-form">
+    <label for="full-name">Full Name</label>
+    <input id="full-name" required autocomplete="name">
+
+    <label for="dob">Date of Birth</label>
+    <input id="dob" type="date" required>
+
+    <label for="gender">Gender</label>
+    <select id="gender" required>
+      <option value="">Select</option>
+      <option>Male</option>
+      <option>Female</option>
+    </select>
+
+    <label for="phone">Phone Number</label>
+    <input id="phone" type="tel" required autocomplete="tel">
+
+    <label for="email">Email Address</label>
+    <input id="email" type="email" required autocomplete="email">
+
+    <label for="address">Residential Address</label>
+    <textarea id="address" rows="3" required></textarea>
+
+    <label for="date-joined">Date You Joined TYAGOG</label>
+    <input id="date-joined" type="date" required>
+
+    <label>Preferred Department(s)</label>
+    <div class="departments">
+      <label><input type="checkbox" value="SIN">Singing</label>
+      <label><input type="checkbox" value="DRA">Drama</label>
+      <label><input type="checkbox" value="KEY">Keyboard</label>
+      <label><input type="checkbox" value="DRM">Drums</label>
+      <label><input type="checkbox" value="CON">Content</label>
+    </div>
+
+    <label for="skills">Skills and Talents</label>
+    <textarea id="skills" rows="3" required></textarea>
+
+    <label for="emergency">Emergency Contact (Name and Phone)</label>
+    <input id="emergency" required>
+
+    <label for="church-status">Church Membership Status</label>
+    <select id="church-status" required>
+      <option value="">Select</option>
+      <option>Active Member</option>
+      <option>Visitor</option>
+    </select>
+
+    <label for="reason">Why Do You Want to Join TYAGOG?</label>
+    <textarea id="reason" rows="4"></textarea>
+
+    <button type="submit" id="submit-button">Submit Application</button>
+    <p class="message" id="message"></p>
+  </form>
+
+  <a class="back" href="index.html">Already a member? Sign in</a>
+</div>
+
+<script>
+const supabaseClient = window.supabase.createClient(
+  'https://axxoadsuldobribnjupc.supabase.co',
+  'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
+);
+
+document.getElementById('register-form').addEventListener('submit', async function(event){
+  event.preventDefault();
+  const button = document.getElementById('submit-button');
+  const message = document.getElementById('message');
+
+  const departments = Array.from(
+    document.querySelectorAll('.departments input:checked')
+  ).map(function(box){ return box.value; });
+
+  if (departments.length === 0) {
+    message.textContent = 'Please select at least one preferred department.';
+    message.className = 'message error';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Submitting...';
+  message.textContent = '';
+
+  const { error } = await supabaseClient.from('applications').insert({
+    full_name: document.getElementById('full-name').value.trim(),
+    date_of_birth: document.getElementById('dob').value,
+    gender: document.getElementById('gender').value,
+    phone: document.getElementById('phone').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    address: document.getElementById('address').value.trim(),
+    date_joined: document.getElementById('date-joined').value,
+    preferred_departments: departments,
+    skills: document.getElementById('skills').value.trim(),
+    emergency_contact: document.getElementById('emergency').value.trim(),
+    church_status: document.getElementById('church-status').value,
+    reason_for_joining: document.getElementById('reason').value.trim()
+  });
+
+  if (error) {
+    message.textContent = 'Something went wrong. Please try again.';
+    message.className = 'message error';
+    button.disabled = false;
+    button.textContent = 'Submit Application';
+    return;
+  }
+
+  document.getElementById('register-form').reset();
+  message.textContent = 'Application submitted. Leadership will review it. You will be contacted when your account is ready.';
+  message.className = 'message success';
+  button.disabled = false;
+  button.textContent = 'Submit Application';
+});
+</script>
+</body>
+</html> 
