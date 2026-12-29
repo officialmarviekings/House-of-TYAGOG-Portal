@@ -134,6 +134,12 @@ function selected(current, value){ return current === value ? ' selected' : ''; 
 
 async function showDashboard(member){
   currentMember = member;
+    if (member.status !== 'active'){
+    await supabaseClient.auth.signOut();
+    alert('Your account is inactive. Please contact the MD.');
+    location.reload();
+    return;
+    }
   document.getElementById('login-card').classList.add('hidden');
   document.getElementById('dashboard').classList.remove('hidden');
   document.getElementById('welcome').textContent = 'Welcome, ' + member.full_name;
