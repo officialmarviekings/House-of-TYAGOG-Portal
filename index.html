@@ -489,6 +489,59 @@ async function resolveWarning(warningId, memberId){
   if (error){ alert('Failed: ' + error.message); return; }
   loadWarningList(memberId);
 }
+  let myWarningsLoadedFor = null;
+
+setInterval(async function(){
+  if (!currentMember) return;
+  if (document.getElementById('dashboard').classList.contains('hidden')) return;
+
+  if (currentMember.role === 'md' || currentMember.role === 'admin'){
+    allMembers.forEach(function(m){
+      const detail = document.getElementById('member-' + m.id);
+      if (!detail || document.getElementById('warn-box-' + m.id)) return;
+      const box = document.createElement('div');
+      box.id = 'warn-box-' + m.id;
+      box.innerHTML =
+        '<label>Warnings</label>' +
+        '<div id="warnings-' + m.id + '"><p>Loading...</p></div>' +
+        '<label>Offence</label>' +
+        '<textarea id="offence-' + m.id + '" rows="3" placeholder="What did the member do?" ' +
+        'style="width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--royal);color:#fff;font-size:16px;font-family:inherit"></textarea>' +
+        '<label>Punishment</label>' +
+        '<textarea id="punishment-' + m.id + '" rows="2" placeholder="e.g. Suspended for 2 rehearsals. Next offence: dismissal." ' +
+        'style="width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--royal);color:#fff;font-size:16px;font-family:inherit"></textarea>' +
+        '<button class="reject" onclick="issueWarning(\'' + m.id + '\')">Issue Warning</button>';
+      detail.appendChild(box);
+      loadWarningList(m.id);
+    });
+  }
+
+  if (myWarningsLoadedFor !== currentMember.id){
+    myWarningsLoadedFor = currentMember.id;
+    const { data } = await supabaseClient
+      .from('warnings').select('*')
+      .eq('member_id', currentMember.id)
+      .order('created_at', {ascending:false});
+    if (data && data.length){
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.borderColor = '#ff9aa2';
+      card.innerHTML = '<h2 style="color:#ff9aa2">My Warnings (' + data.length + ')</h2>' +
+        data.map(function(w){
+          const date = new Date(w.created_at).toLocaleDateString('en-GB',
+            {day:'numeric', month:'long', year:'numeric'});
+          return '<div class="app" style="border-color:#ff9aa2"><p>' +
+            '<strong style="color:#ff9aa2">' + esc(w.status.toUpperCase()) + '</strong><br>' +
+            '<strong>Date:</strong> ' + date + '<br>' +
+            '<strong>Offence:</strong> ' + esc(w.offence) + '<br>' +
+            '<strong>Punishment:</strong> ' + esc(w.punishment) + '<br>' +
+            '<strong>Issued by:</strong> ' + esc(w.issued_by) + '</p></div>';
+        }).join('');
+      const dashboard = document.getElementById('dashboard');
+      dashboard.insertBefore(card, dashboard.children[1]);
+    }
+  }
+}, 1500);
 </script>
 </body>
 </html>
