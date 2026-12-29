@@ -73,6 +73,8 @@ button:disabled{opacity:.6;cursor:wait}
 
     <label for="email">Email Address</label>
     <input id="email" type="email" required autocomplete="email">
+        <label for="password">Create Your Password</label>
+    <input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
 
     <label for="address">Residential Address</label>
     <textarea id="address" rows="3" required></textarea>
@@ -137,7 +139,22 @@ document.getElementById('register-form').addEventListener('submit', async functi
   button.textContent = 'Submitting...';
   message.textContent = '';
 
+    const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  const { data: signUpData, error: signUpError } =
+    await supabaseClient.auth.signUp({ email: email, password: password });
+
+  if (signUpError) {
+    message.textContent = 'Account could not be created. This email may already be registered.';
+    message.className = 'message error';
+    button.disabled = false;
+    button.textContent = 'Submit Application';
+    return;
+  }
+
   const { error } = await supabaseClient.from('applications').insert({
+    auth_user_id: signUpData.user ? signUpData.user.id : null,
     full_name: document.getElementById('full-name').value.trim(),
     date_of_birth: document.getElementById('dob').value,
     gender: document.getElementById('gender').value,
