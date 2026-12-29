@@ -410,6 +410,36 @@ document.getElementById('logout-button').addEventListener('click', async functio
     if (member) showDashboard(member);
   }
 })();
+  setInterval(function(){
+  if (!currentMember) return;
+  if (document.getElementById('dashboard').classList.contains('hidden')) return;
+  let card = document.getElementById('my-details-card');
+  if (!card){
+    card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'my-details-card';
+    const dashboard = document.getElementById('dashboard');
+    dashboard.insertBefore(card, dashboard.children[2]);
+  }
+  const m = currentMember;
+  card.innerHTML = '<h2>My Details</h2><div class="app"><p>' +
+    '<strong>Name:</strong> ' + esc(m.full_name) + '<br>' +
+    '<strong>Member Code:</strong> ' + esc(m.member_code) + '<br>' +
+    '<strong>Department:</strong> ' + esc(m.department_code) + '<br>' +
+    '<strong>Classification:</strong> ' + esc(m.classification) + '<br>' +
+    '<strong>Role:</strong> ' + esc(m.role) + '<br>' +
+    '<strong>Status:</strong> ' + esc(m.status) + '<br>' +
+    '<strong>Phone:</strong> ' + esc(m.phone) + '<br>' +
+    '<strong>Email:</strong> ' + esc(m.email) + '<br>' +
+    '<strong>Gender:</strong> ' + esc(m.gender) + '<br>' +
+    '<strong>Date of Birth:</strong> ' + esc(m.date_of_birth) + '<br>' +
+    '<strong>Address:</strong> ' + esc(m.address) + '<br>' +
+    '<strong>Date Joined:</strong> ' + esc(m.date_joined) + '<br>' +
+    '<strong>Skills:</strong> ' + esc(m.skills) + '<br>' +
+    '<strong>Emergency Contact:</strong> ' + esc(m.emergency_contact) + '<br>' +
+    '<strong>Church Status:</strong> ' + esc(m.church_status) +
+    '</p></div>';
+}, 1000);
 </script>
 </body>
 </html>
