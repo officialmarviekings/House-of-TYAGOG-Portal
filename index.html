@@ -88,6 +88,11 @@ async function showDashboard(member){
   document.getElementById('welcome').textContent = 'Welcome, ' + member.full_name;
   document.getElementById('member-info').textContent =
     member.member_code + ' | ' + member.role.toUpperCase() + ' | ' + member.department_code;
+    if (member.avatar_url){
+    const img = document.getElementById('avatar');
+    img.src = member.avatar_url;
+    img.classList.remove('hidden');
+    }
   if (member.role === 'md' || member.role === 'admin') loadApplications();
 }
 
@@ -185,7 +190,26 @@ document.getElementById('login-form').addEventListener('submit', async function(
   showDashboard(member);
 });
 
-document.getElementById('logout-button').addEventListener('click', async function(){
+document.getElementById('avatar-button').addEventListener('click', async function(){
+  const file = document.getElementById('avatar-file').files[0];
+  const msg = document.getElementById('avatar-message');
+  if (!file){ msg.textContent='Choose a picture first.'; msg.className='message error'; return; }
+  msg.textContent='Uploading...'; msg.className='message';
+  const path = currentMember.id + '-' + Date.now() + '.' + file.name.split('.').pop();
+  const { error: uploadError } = await supabaseClient.storage
+    .from('avatars').upload(path, file, { upsert: true });
+  if (uploadError){ msg.textContent='Upload failed: '+uploadError.message; msg.className='message error'; return; }
+  const { data } = supabaseClient.storage.from('avatars').getPublicUrl(path);
+  const { error } = await supabaseClient.from('members')
+    .update({ avatar_url: data.publicUrl }).eq('id', currentMember.id);
+  if (error){ msg.textContent='Save failed: '+error.message; msg.className='message error'; return; }
+  const img = document.getElementById('avatar');
+  img.src = data.publicUrl;
+  img.classList.remove('hidden');
+  msg.textContent='Profile picture saved.'; msg.className='message success';
+});
+
+  document.getElementById('logout-button').addEventListener('click', async function(){
   await supabaseClient.auth.signOut();
   location.reload();
 });
