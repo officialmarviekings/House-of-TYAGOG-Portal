@@ -58,6 +58,14 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
       <p class="message" id="member-info" style="text-align:left"></p>
       <button id="logout-button" type="button">Sign Out</button>
     </div>
+        <div class="card">
+      <h2>My Profile</h2>
+      <img id="avatar" class="hidden" style="width:130px;height:130px;border-radius:50%;object-fit:cover;margin:20px auto;display:block;border:3px solid var(--gold)">
+      <label for="avatar-file">Profile Picture</label>
+      <input id="avatar-file" type="file" accept="image/*">
+      <button id="avatar-button" type="button">Upload Picture</button>
+      <p class="message" id="avatar-message"></p>
+        </div>
     <div class="card hidden" id="applications-card">
       <h2>Pending Applications</h2>
       <div id="applications"></div>
