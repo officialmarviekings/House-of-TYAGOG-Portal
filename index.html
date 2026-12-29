@@ -32,6 +32,8 @@ button:disabled{opacity:.6;cursor:wait}
 .approve{background:#b7e332}
 .reject{background:transparent;border:1px solid #ff9aa2;color:#ff9aa2}
 h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
+#avatar{width:130px;height:130px;border-radius:50%;object-fit:cover;margin:20px auto;display:block;border:3px solid var(--gold)}
+#avatar.hidden{display:none}
 </style>
 </head>
 <body>
@@ -58,19 +60,22 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
       <p class="message" id="member-info" style="text-align:left"></p>
       <button id="logout-button" type="button">Sign Out</button>
     </div>
-        <div class="card">
+
+    <div class="card">
       <h2>My Profile</h2>
-      <img id="avatar" class="hidden" style="width:130px;height:130px;border-radius:50%;object-fit:cover;margin:20px auto;display:block;border:3px solid var(--gold)">
+      <img id="avatar" class="hidden" alt="Profile picture">
       <label for="avatar-file">Profile Picture</label>
       <input id="avatar-file" type="file" accept="image/*">
       <button id="avatar-button" type="button">Upload Picture</button>
       <p class="message" id="avatar-message"></p>
-        </div>
-        <div class="card hidden" id="members-card">
+    </div>
+
+    <div class="card hidden" id="members-card">
       <h2>Member Directory</h2>
       <div id="members"></div>
       <p class="message" id="members-message"></p>
-        </div>
+    </div>
+
     <div class="card hidden" id="applications-card">
       <h2>Pending Applications</h2>
       <div id="applications"></div>
@@ -93,12 +98,16 @@ async function showDashboard(member){
   document.getElementById('welcome').textContent = 'Welcome, ' + member.full_name;
   document.getElementById('member-info').textContent =
     member.member_code + ' | ' + member.role.toUpperCase() + ' | ' + member.department_code;
-    if (member.avatar_url){
+  if (member.avatar_url){
     const img = document.getElementById('avatar');
     img.src = member.avatar_url;
     img.classList.remove('hidden');
-    }
-  if (member.role === 'md' || member.role === 'admin'){ loadApplications(); loadMembers(); }
+  }
+  if (member.role === 'md' || member.role === 'admin'){
+    loadApplications();
+    loadMembers();
+  }
+}
 
 async function loadMembers(){
   const card = document.getElementById('members-card');
@@ -113,14 +122,14 @@ async function loadMembers(){
   box.innerHTML = data.map(function(m){
     const pic = m.avatar_url
       ? '<img src="'+m.avatar_url+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">'
-      : '<div style="width:64px;height:64px;border-radius:50%;background:var(--royal);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-size:24px;color:var(--gold)">'+m.full_name.charAt(0)+'</div>';
+      : '<div style="width:64px;height:64px;min-width:64px;border-radius:50%;background:var(--royal);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-size:24px;color:var(--gold)">'+m.full_name.charAt(0)+'</div>';
     return '<div class="app" style="display:flex;gap:16px;align-items:center">' + pic +
       '<div><h3 style="margin-bottom:4px">'+m.full_name+'</h3>' +
       '<p>'+m.member_code+'<br>'+m.department_code+' | '+m.classification+' | '+m.role.toUpperCase()+'<br>'+(m.phone||'')+'</p></div></div>';
   }).join('');
 }
 
-  async function loadApplications(){
+async function loadApplications(){
   const card = document.getElementById('applications-card');
   const box = document.getElementById('applications');
   const msg = document.getElementById('applications-message');
@@ -180,6 +189,7 @@ async function approveApplication(id){
   await supabaseClient.from('applications').update({status:'approved'}).eq('id',id);
   alert('Approved. Member code: '+code);
   loadApplications();
+  loadMembers();
 }
 
 async function rejectApplication(id){
@@ -233,7 +243,7 @@ document.getElementById('avatar-button').addEventListener('click', async functio
   msg.textContent='Profile picture saved.'; msg.className='message success';
 });
 
-  document.getElementById('logout-button').addEventListener('click', async function(){
+document.getElementById('logout-button').addEventListener('click', async function(){
   await supabaseClient.auth.signOut();
   location.reload();
 });
