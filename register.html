@@ -58,8 +58,41 @@ button:disabled{opacity:.6;cursor:wait}
     <label for="full-name">Full Name</label>
     <input id="full-name" required autocomplete="name">
 
-    <label for="dob">Date of Birth</label>
-    <input id="dob" type="date" required>
+     <label>Birthday (Day and Month)</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <input id="birth-day" type="number" min="1" max="31" placeholder="Day" required>
+  <select id="birth-month" required>
+    <option value="">Month</option>
+    <option value="1">January</option>
+    <option value="2">February</option>
+    <option value="3">March</option>
+    <option value="4">April</option>
+    <option value="5">May</option>
+    <option value="6">June</option>
+    <option value="7">July</option>
+    <option value="8">August</option>
+    <option value="9">September</option>
+    <option value="10">October</option>
+    <option value="11">November</option>
+    <option value="12">December</option>
+  </select>
+</div>
+
+<label for="birth-year">Year of Birth (Optional)</label>
+<input id="birth-year" type="number" min="1920" max="2026" placeholder="You may skip this">
+
+<label for="age-range">Age Range</label>
+<select id="age-range" required>
+  <option value="">Select</option>
+  <option>15-20</option>
+  <option>21-25</option>
+  <option>26-30</option>
+  <option>31-35</option>
+  <option>36-40</option>
+  <option>41-45</option>
+  <option>46-50</option>
+  <option>51+</option>
+</select>
 
     <label for="gender">Gender</label>
     <select id="gender" required>
@@ -152,11 +185,19 @@ document.getElementById('register-form').addEventListener('submit', async functi
     button.textContent = 'Submit Application';
     return;
   }
-
+const birthDay = parseInt(document.getElementById('birth-day').value);
+const birthMonth = parseInt(document.getElementById('birth-month').value);
+const birthYear = document.getElementById('birth-year').value.trim();
+const dobValue = birthYear
+  ? birthYear + '-' + String(birthMonth).padStart(2,'0') + '-' + String(birthDay).padStart(2,'0')
+  : null;
   const { error } = await supabaseClient.from('applications').insert({
     auth_user_id: signUpData.user ? signUpData.user.id : null,
     full_name: document.getElementById('full-name').value.trim(),
-    date_of_birth: document.getElementById('dob').value,
+    date_of_birth: dobValue,
+birth_day: birthDay,
+birth_month: birthMonth,
+age_range: document.getElementById('age-range').value,
     gender: document.getElementById('gender').value,
     phone: document.getElementById('phone').value.trim(),
     email: document.getElementById('email').value.trim(),
