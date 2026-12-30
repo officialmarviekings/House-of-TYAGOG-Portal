@@ -207,6 +207,8 @@ age_range: document.getElementById('age-range').value,
     skills: document.getElementById('skills').value.trim(),
     emergency_contact: document.getElementById('emergency').value.trim(),
     church_status: document.getElementById('church-status').value,
+        is_current_member: window.isCurrentMember || false,
+    positions: window.selectedPositions || []
     reason_for_joining: document.getElementById('reason').value.trim()
   });
 
@@ -225,5 +227,57 @@ age_range: document.getElementById('age-range').value,
   button.textContent = 'Submit Application';
 });
 </script>
+  <script>
+window.isCurrentMember = false;
+window.selectedPositions = [];
+(function(){
+  const positions = [
+    ['MD','Executive Director (MD)'],
+    ['GS','General Secretary (GS)'],
+    ['FA','Financial Administrator (FA)'],
+    ['PFC','Partnership and Funding Coordinator (PFC)'],
+    ['ESM','Equipment and Sound Manager (ESM)'],
+    ['SAC','Spiritual Affairs Coordinator (SAC)'],
+    ['UPC','Uniform and Presentation Coordinator (UPC)'],
+    ['MCD','Media and Content Director (MCD)'],
+    ['MCO','Media and Content Operator (MCO)'],
+    ['DO','Drama Organiser (DO)'],
+    ['MWO','Member Welfare Officer (MWO)'],
+    ['VT','Voice Trainer and Music Director (VT)']
+  ];
+  const password = document.getElementById('password');
+  if (!password) return;
+  const box = document.createElement('div');
+  box.innerHTML =
+    '<label>Are you currently a member of TYAGOG?</label>' +
+    '<select id="is-current-member">' +
+    '<option value="no">No</option>' +
+    '<option value="yes">Yes</option></select>' +
+    '<div id="positions-box" style="display:none;margin-top:12px">' +
+    '<label>Your position(s). Tick all that apply</label>' +
+    positions.map(function(p){
+      return '<label style="display:block;font-weight:normal;margin:8px 0">' +
+        '<input type="checkbox" class="position-check" value="' + p[0] +
+        '" style="width:auto;margin-right:8px">' + p[1] + '</label>';
+    }).join('') + '</div>';
+  const label = password.previousElementSibling;
+  if (label && label.tagName === 'LABEL'){
+    label.parentNode.insertBefore(box, label);
+  } else {
+    password.parentNode.insertBefore(box, password);
+  }
+  document.getElementById('is-current-member').addEventListener('change', function(){
+    window.isCurrentMember = this.value === 'yes';
+    document.getElementById('positions-box').style.display =
+      window.isCurrentMember ? 'block' : 'none';
+    if (!window.isCurrentMember) window.selectedPositions = [];
+  });
+  box.addEventListener('change', function(){
+    window.selectedPositions = Array.from(
+      document.querySelectorAll('.position-check:checked')
+    ).map(function(c){ return c.value; });
+  });
+})();
+  </script>
 </body>
 </html> 
