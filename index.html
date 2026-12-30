@@ -632,6 +632,48 @@ async function approveApplication(id){
     myCard.appendChild(p);
   }
 }, 1200);
+  const ALL_POSITIONS = ['MD','GS','FA','PFC','ESM','SAC','UPC','MCD','MCO','DO','MWO','VT'];
+let pendingApps = {};
+
+async function loadPendingPositions(){
+  const { data } = await supabaseClient.from('applications')
+    .select('id,is_current_member,positions').eq('status','pending');
+  pendingApps = {};
+  (data || []).forEach(function(a){ pendingApps[a.id] = a; });
+}
+loadPendingPositions();
+setInterval(loadPendingPositions, 15000);
+
+setInterval(function(){
+  document.querySelectorAll('select[id^="dept-"]').forEach(function(sel){
+    const id = sel.id.replace('dept-','');
+    if (document.getElementById('pos-' + id)) return;
+    const app = pendingApps[id];
+    if (!app) return;
+    const box = document.createElement('div');
+    box.id = 'pos-' + id;
+    box.style.cssText = 'margin:12px 0;font-size:14px;line-height:1.9';
+    if (!app.is_current_member){
+      box.innerHTML = '<strong>Current member:</strong> No';
+    } else {
+      const declared = app.positions || [];
+      box.innerHTML = '<strong>Current member:</strong> Yes<br>' +
+        '<strong>Confirm position(s):</strong><br>' +
+        ALL_POSITIONS.map(function(p){
+          const checked = declared.includes(p) ? ' checked' : '';
+          return '<label style="display:inline-block;margin-right:14px">' +
+            '<input type="checkbox" class="pos-check-' + id + '" value="' + p + '"' +
+            checked + ' style="width:auto;margin-right:5px">' + p + '</label>';
+        }).join('');
+    }
+    sel.parentNode.insertBefore(box, sel);
+  });
+}, 1200);
+
+function confirmedPositions(id){
+  return Array.from(document.querySelectorAll('.pos-check-' + id + ':checked'))
+    .map(function(c){ return c.value; });
+}
 </script>
 </body>
 </html>
