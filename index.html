@@ -1259,9 +1259,13 @@ function openChat(memberId){
   chatWith = memberId;
   const title = document.getElementById('chat-title');
   if (title){
+    const person = chatMembers[memberId] || {};
     title.textContent = memberId
-      ? '@' + (chatMembers[memberId] ? chatMembers[memberId].chat_username : 'member')
+      ? '@' + (person.chat_username || person.full_name || 'member')
       : '👥 The TYAGOG Community';
+  }
+  loadChatMessages();
+}
   }
   loadChatMessages();
 }
