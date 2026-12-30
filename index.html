@@ -674,6 +674,47 @@ function confirmedPositions(id){
   return Array.from(document.querySelectorAll('.pos-check-' + id + ':checked'))
     .map(function(c){ return c.value; });
 }
+  async function approveApplication(id){
+  const dept = document.getElementById('dept-' + id).value;
+  const cls = document.getElementById('class-' + id).value;
+  const positions = confirmedPositions(id);
+  const { data: app } = await supabaseClient.from('applications').select('*').eq('id', id).single();
+  if (!app || !app.auth_user_id){ alert('This applicant has no account. Ask them to register again.'); return; }
+  const d = app.date_joined.replaceAll('-','').slice(2);
+  const prefix = 'HOT-' + dept + '-' + cls + '-' + d;
+  const { count } = await supabaseClient.from('members')
+    .select('*', {count:'exact', head:true}).like('member_code', prefix + '%');
+  const code = prefix + String((count || 0) + 1).padStart(3,'0');
+  const { error } = await supabaseClient.from('members').insert({
+    auth_user_id: app.auth_user_id,
+    full_name: app.full_name,
+    email: app.email,
+    phone: app.phone,
+    member_code: code,
+    department_code: dept,
+    classification: cls,
+    positions: positions,
+    role: positions.includes('MD') ? 'md' : 'member',
+    status: 'active',
+    date_joined: app.date_joined,
+    date_of_birth: app.date_of_birth,
+    birth_day: app.birth_day,
+    birth_month: app.birth_month,
+    age_range: app.age_range,
+    gender: app.gender,
+    address: app.address,
+    skills: app.skills,
+    emergency_contact: app.emergency_contact,
+    church_status: app.church_status,
+    reason_for_joining: app.reason_for_joining,
+    preferred_departments: app.preferred_departments
+  });
+  if (error){ alert('Approval failed: ' + error.message); return; }
+  await supabaseClient.from('applications').update({status:'approved'}).eq('id', id);
+  alert('Approved. Member code: ' + code);
+  loadApplications();
+  loadMembers();
+  }
 </script>
 </body>
 </html>
