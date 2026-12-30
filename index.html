@@ -692,6 +692,124 @@ document.getElementById('logout-button').addEventListener('click', async functio
     if (member) showDashboard(member);
   }
 })();
+  function canBlog(){
+  return currentMember && (currentMember.role === 'md' ||
+    hasPosition('MD') || hasPosition('GS'));
+}
+
+setInterval(function(){
+  if (!canBlog()) return;
+  if (document.getElementById('blogger-button')) return;
+  const grid = document.getElementById('menu-grid');
+  if (!grid || !grid.children.length) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'blogger-button';
+  btn.textContent = '✍️ Blogger Panel';
+  btn.style.margin = '0 0 20px';
+  btn.onclick = function(){
+    const panel = document.getElementById('panel-blogger');
+    const open = panel.style.display === 'block';
+    document.querySelectorAll('.panel').forEach(function(p){ p.style.display = 'none'; });
+    if (!open){
+      panel.style.display = 'block';
+      panel.scrollIntoView({behavior:'smooth'});
+    }
+  };
+  grid.parentNode.insertBefore(btn, grid.nextSibling);
+
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.id = 'panel-blogger';
+  panel.innerHTML =
+    '<h2>✍️ Blogger Panel</h2>' +
+    '<label>Post to</label>' +
+    '<select id="blog-category">' +
+    '<option value="announcements">Announcements</option>' +
+    '<option value="events">Events</option>' +
+    '<option value="constitution">The Constitution</option>' +
+    '<option value="minutes">Meeting Minutes</option>' +
+    '</select>' +
+    '<label>Title</label>' +
+    '<input id="blog-title" placeholder="Title">' +
+    '<label id="blog-date-label" style="display:none">Event Date</label>' +
+    '<input type="date" id="blog-date" style="display:none">' +
+    '<label>Content</label>' +
+    '<textarea id="blog-body" rows="8" placeholder="Type here..."></textarea>' +
+    '<label>Picture (optional)</label>' +
+    '<input type="file" id="blog-image" accept="image/*">' +
+    '<button id="blog-post-button" onclick="blogPost()">Post</button>' +
+    '<p class="message" id="blog-message"></p>';
+  btn.parentNode.insertBefore(panel, btn.nextSibling);
+
+  document.getElementById('blog-category').addEventListener('change', function(){
+    const isEvent = this.value === 'events';
+    document.getElementById('blog-date').style.display = isEvent ? 'block' : 'none';
+    document.getElementById('blog-date-label').style.display = isEvent ? 'block' : 'none';
+    if (this.value === 'constitution' && !hasPosition('MD') && currentMember.role !== 'md'){
+      alert('Only the MD can post to the Constitution.');
+      this.value = 'announcements';
+    }
+  });
+}, 800);
+
+async function blogPost(){
+  const category = document.getElementById('blog-category').value;
+  const title = document.getElementById('blog-title').value.trim();
+  const text = document.getElementById('blog-body').value.trim();
+  const file = document.getElementById('blog-image').files[0];
+  const msg = document.getElementById('blog-message');
+  const button = document.getElementById('blog-post-button');
+  if (!title || !text){ alert('Enter a title and the content.'); return; }
+  button.disabled = true;
+  msg.textContent = 'Posting...'; msg.className = 'message';
+  let imageUrl = null;
+  if (file){
+    const path = Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+    const { error: uploadError } = await supabaseClient.storage
+      .from('content-images').upload(path, file);
+    if (uploadError){
+      msg.textContent = 'Picture upload failed: ' + uploadError.message;
+      msg.className = 'message error';
+      button.disabled = false;
+      return;
+    }
+    imageUrl = supabaseClient.storage.from('content-images').getPublicUrl(path).data.publicUrl;
+  }
+  const row = { category: category, title: title, body: text,
+    image_url: imageUrl, posted_by: currentMember.full_name };
+  if (category === 'events'){
+    row.event_date = document.getElementById('blog-date').value || null;
+  }
+  const { error } = await supabaseClient.from('content').insert(row);
+  button.disabled = false;
+  if (error){
+    msg.textContent = 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  msg.textContent = 'Posted to ' + category + '.';
+  msg.className = 'message success';
+  document.getElementById('blog-title').value = '';
+  document.getElementById('blog-body').value = '';
+  document.getElementById('blog-image').value = '';
+}
+
+const renderContentNoImage = renderContent;
+renderContent = async function(category){
+  await renderContentNoImage(category);
+  const { data } = await supabaseClient.from('content')
+    .select('id,image_url').eq('category', category)
+    .not('image_url', 'is', null);
+  if (!data) return;
+  const body = document.getElementById('panel-body-' + category);
+  data.forEach(function(item){
+    const img = document.createElement('img');
+    img.src = item.image_url;
+    img.style.cssText = 'width:100%;border-radius:14px;margin:10px 0;display:block';
+    body.appendChild(img);
+  });
+};
 </script>
 </body>
 </html> 
