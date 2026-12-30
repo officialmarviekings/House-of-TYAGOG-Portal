@@ -944,6 +944,233 @@ showPanel = function(name){
   showPanelBeforeMoney(name);
   if (name === 'financials') renderFinancials();
 };
+  const SCHEDULE = [
+  { key:'sun', day:0, title:'Sunday: Song Learning and Music Tutorials',
+    start:'17:30', end:'20:30', lateExe:'17:29', lateFloor:'17:32' },
+  { key:'mon', day:1, title:'Monday: Drama Rehearsals',
+    start:'20:00', end:'21:30', lateExe:'19:59', lateFloor:'20:02' },
+  { key:'wed', day:3, title:'Wednesday: Personal Development (Not Compulsory)',
+    start:'20:00', end:'21:00', lateExe:null, lateFloor:null },
+  { key:'thu', day:4, title:'Thursday: Song Arrangements',
+    start:'20:00', end:'21:30', lateExe:'19:59', lateFloor:'20:02' },
+  { key:'sat-drama', day:6, title:'Saturday: Drama Rehearsals',
+    start:'19:00', end:'20:30', lateExe:'19:02', lateFloor:'19:02' },
+  { key:'sat-choir', day:6, title:'Saturday: Choir Rehearsals and Sunday Plan',
+    start:'20:30', end:'21:30', lateExe:'20:32', lateFloor:'20:32' }
+];
+const YEAR_START = new Date(2027, 0, 10);
+
+function isThirdFriday(date){
+  return date.getDay() === 5 && date.getDate() >= 15 && date.getDate() <= 21;
+}
+function sessionsOn(date){
+  const list = SCHEDULE.filter(function(s){ return s.day === date.getDay(); })
+    .map(function(s){ return Object.assign({}, s); });
+  if (isThirdFriday(date)){
+    list.push({ key:'fri-fellowship',
+      title:'Third Friday: Compulsory Fellowship Meeting',
+      start:'22:30', end:'26:00', lateExe:'22:25', lateFloor:'22:35' });
+  }
+  return list;
+}
+function dateKey(date){
+  return date.getFullYear() + '-' +
+    String(date.getMonth() + 1).padStart(2,'0') + '-' +
+    String(date.getDate()).padStart(2,'0');
+}
+function timeOn(date, hhmm){
+  const parts = hhmm.split(':');
+  const d = new Date(date);
+  d.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
+  return d;
+}
+function fmtTime(hhmm){
+  const parts = hhmm.split(':');
+  let h = Number(parts[0]) % 24;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return h + ':' + parts[1] + ' ' + suffix;
+}
+function canMarkOthers(){
+  return currentMember && (currentMember.role === 'md' ||
+    hasPosition('MD') || hasPosition('GS'));
+}
+
+async function renderAttendance(){
+  const body = document.getElementById('panel-body-attendance');
+  if (!body || !currentMember) return;
+  const now = new Date();
+  const today = new Date(now); today.setHours(0,0,0,0);
+  let html = '<p>Today: <strong style="color:#fff">' +
+    now.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) +
+    '</strong><br>Current time: <strong style="color:#fff">' +
+    now.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit'}) + '</strong></p>';
+
+  if (today < YEAR_START){
+    html += '<p style="margin-top:12px">Meetings for the year begin Sunday, 10 January 2027.</p>';
+  }
+
+  const { data: mine } = await supabaseClient.from('attendance')
+    .select('*').eq('member_id', currentMember.id)
+    .order('session_date', {ascending:false}).limit(30);
+  const markedKeys = {};
+  (mine || []).forEach(function(a){ markedKeys[a.session_key] = a; });
+
+  const todays = today >= YEAR_START ? sessionsOn(today) : [];
+  html += '<h3 style="color:#fff;margin:20px 0 8px">Today\'s Meeting(s)</h3>';
+  if (!todays.length){
+    html += '<p>No meeting today.</p>';
+  } else {
+    html += todays.map(function(s){
+      const key = dateKey(today) + '-' + s.key;
+      const opens = new Date(timeOn(today, s.start).getTime() - 60 * 60000);
+      const closes = timeOn(today, s.end);
+      const marked = markedKeys[key];
+      let action;
+      if (marked){
+        action = '<p style="color:#b7e332;font-weight:700">✅ Marked present' +
+          (marked.is_late ? ' (Late)' : '') + '</p>';
+      } else if (now < opens){
+        action = '<p>Marking opens at ' + fmtTime(
+          String(opens.getHours()).padStart(2,'0') + ':' +
+          String(opens.getMinutes()).padStart(2,'0')) + '.</p>';
+      } else if (now > closes){
+        action = '<p style="color:#ff9aa2">Marking closed for this meeting.</p>';
+      } else {
+        action = '<button onclick="markAttendance(\'' + s.key + '\')">Mark My Attendance</button>';
+      }
+      const lateInfo = s.lateExe
+        ? 'Late after ' + fmtTime(currentMember.classification === 'EXE' ? s.lateExe : s.lateFloor) + ' for you'
+        : 'No late fee';
+      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:14px 0">' +
+        '<strong style="color:#fff">' + esc(s.title) + '</strong><br>' +
+        fmtTime(s.start) + ' to ' + fmtTime(s.end) + ' | ' + lateInfo + action + '</div>';
+    }).join('');
+  }
+
+  html += '<h3 style="color:#fff;margin:24px 0 8px">Upcoming Meetings</h3>';
+  let upcoming = '';
+  let shown = 0;
+  for (let i = 1; i <= 60 && shown < 12; i++){
+    const d = new Date(today.getTime() + i * 86400000);
+    if (d < YEAR_START) continue;
+    sessionsOn(d).forEach(function(s){
+      if (shown >= 12) return;
+      upcoming += '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)">' +
+        d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}) +
+        ' | ' + esc(s.title) + '<br>' + fmtTime(s.start) + ' to ' + fmtTime(s.end) + '</div>';
+      shown++;
+    });
+  }
+  html += upcoming || '<p>None.</p>';
+
+  if (canMarkOthers()){
+    const { data: members } = await supabaseClient.from('members')
+      .select('id,full_name,member_code,classification').eq('status','active')
+      .order('full_name', {ascending:true});
+    window.attendanceMembers = members || [];
+    html += '<h3 style="color:#fff;margin:26px 0 8px">GS / MD: Mark for a Member</h3>' +
+      '<label>Member</label><select id="att-member">' +
+      (members || []).map(function(m){
+        return '<option value="' + m.id + '">' + esc(m.full_name) +
+          ' (' + esc(m.member_code) + ')</option>';
+      }).join('') + '</select>' +
+      '<label>Today\'s Meeting</label><select id="att-session">' +
+      todays.map(function(s){
+        return '<option value="' + s.key + '">' + esc(s.title) + '</option>';
+      }).join('') + '</select>' +
+      '<label style="font-weight:400"><input type="checkbox" id="att-late" ' +
+      'style="width:auto;margin-right:8px">This member is late (adds late fee)</label>' +
+      '<button onclick="markForMember()">Mark Present</button>';
+  }
+
+  html += '<h3 style="color:#fff;margin:24px 0 8px">My Attendance History</h3>';
+  html += (mine && mine.length) ? mine.map(function(a){
+    return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)">' +
+      esc(a.session_date) + ' | ' + esc(a.title) +
+      (a.is_late ? ' | <span style="color:#ff9aa2">Late</span>' : ' | On time') + '</div>';
+  }).join('') : '<p>No attendance marked yet.</p>';
+
+  body.innerHTML = html;
+}
+
+async function saveAttendance(member, session, isLate){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const key = dateKey(today) + '-' + session.key;
+  const { error } = await supabaseClient.from('attendance').insert({
+    member_id: member.id,
+    session_key: key,
+    title: session.title,
+    session_date: dateKey(today),
+    is_late: isLate,
+    marked_by: currentMember.full_name
+  });
+  if (error) return error;
+  if (isLate){
+    const fee = member.classification === 'EXE' ? 250 : 150;
+    await supabaseClient.from('debts').insert({
+      member_id: member.id,
+      title: 'Late fee: ' + session.title,
+      amount: fee,
+      note: dateKey(today),
+      created_by: 'Attendance System'
+    });
+  }
+  return null;
+}
+
+async function markAttendance(sessionKey){
+  const now = new Date();
+  const today = new Date(now); today.setHours(0,0,0,0);
+  const session = sessionsOn(today).find(function(s){ return s.key === sessionKey; });
+  if (!session) return;
+  let isLate = false;
+  if (session.lateExe){
+    const lateTime = currentMember.classification === 'EXE'
+      ? session.lateExe : session.lateFloor;
+    isLate = now > timeOn(today, lateTime);
+  }
+  if (!confirm('Mark attendance now, ' +
+    now.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit'}) + '?' +
+    (isLate ? '\n\nYou are late. A late fee of ' +
+      (currentMember.classification === 'EXE' ? '₦250' : '₦150') + ' will be added.' : ''))) return;
+  const error = await saveAttendance(currentMember, session, isLate);
+  if (error){
+    alert(error.message.includes('duplicate')
+      ? 'You have already marked attendance for this meeting.'
+      : 'Failed: ' + error.message);
+    return;
+  }
+  alert(isLate ? 'Marked present. You were late, late fee added to Financials.'
+               : 'Marked present. On time. ✅');
+  renderAttendance();
+}
+
+async function markForMember(){
+  const memberId = document.getElementById('att-member').value;
+  const sessionKey = document.getElementById('att-session').value;
+  const isLate = document.getElementById('att-late').checked;
+  const member = (window.attendanceMembers || [])
+    .find(function(m){ return m.id === memberId; });
+  const today = new Date(); today.setHours(0,0,0,0);
+  const session = sessionsOn(today).find(function(s){ return s.key === sessionKey; });
+  if (!member || !session){ alert('Select a member and a meeting.'); return; }
+  const error = await saveAttendance(member, session, isLate);
+  if (error){
+    alert(error.message.includes('duplicate')
+      ? 'Already marked for this meeting.'
+      : 'Failed: ' + error.message);
+    return;
+  }
+  alert('Marked present for ' + member.full_name + (isLate ? ' (late, fee added).' : '.'));
+  renderAttendance();
+}
+
+const showPanelBeforeAttendance = showPanel;
+showPanel = function(name){
+  showPanelBeforeAttendance(name);
+  if (name === 'attendance') renderAttendance();
+};
 </script>
 </body>
 </html> 
