@@ -1281,7 +1281,54 @@ async function loadChatMessages(){
   }
   const { data } = await query;
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
-  box.innerHTML = (data &&
+    box.innerHTML = (data && data.length) ? data.map(function(m){
+    const sender = chatMembers[m.sender_id] || {};
+    const mine = m.sender_id === currentMember.id;
+    const time = new Date(m.created_at).toLocaleTimeString('en-GB',
+      {hour:'numeric', minute:'2-digit'});
+    let media = '';
+    if (m.media_url && m.media_type === 'image'){
+      media = '<img src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px">';
+    } else if (m.media_url && m.media_type === 'audio'){
+      media = '<audio controls src="' + m.media_url + '" style="width:100%;margin-top:6px"></audio>';
+    } else if (m.media_url && m.media_type === 'video'){
+      media = '<video controls src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px"></video>';
+    }
+    return '<div style="display:flex;gap:8px;margin:10px 0;' +
+      (mine ? 'flex-direction:row-reverse' : '') + '">' +
+      (sender.avatar_url
+        ? '<img class="member-pic" style="width:38px;height:38px;min-width:38px" src="' + sender.avatar_url + '">'
+        : '<div class="member-initial" style="width:38px;height:38px;min-width:38px;font-size:16px">' +
+          esc((sender.full_name || '?').charAt(0)) + '</div>') +
+      '<div style="background:' + (mine ? '#2a3f6b' : '#172943') +
+      ';border-radius:14px;padding:10px 13px;max-width:78%">' +
+      '<div style="font-size:12px;color:#EBD58A;font-weight:700">@' +
+      esc(sender.chat_username || sender.full_name || 'member') + '</div>' +
+      (m.body ? '<div style="white-space:pre-wrap">' + esc(m.body) + '</div>' : '') +
+      media +
+      '<div style="font-size:11px;color:#8fa3c8;text-align:right;margin-top:4px">' + time + '</div>' +
+      '</div></div>';
+  }).join('') : '<p>No messages yet. Say hello. 👋</p>';
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat(){
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const { error } = await supabaseClient.from('messages').insert({
+    sender_id: currentMember.id,
+    recipient_id: chatWith,
+    body: text
+  });
+  if (error){ alert('Failed: ' + error.message); input.value = text; return; }
+  loadChatMessages();
+}
+
+const showPanelBeforeChat = showPanel;
+showPanel = function(name){
+  showPanelBeforeChat(name);
+  if (name === 'chat') renderChat();
+};
 </script>
-</body>
-</html> 
