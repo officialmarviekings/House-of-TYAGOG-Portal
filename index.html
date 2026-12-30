@@ -810,6 +810,140 @@ renderContent = async function(category){
     body.appendChild(img);
   });
 };
+  function canManageMoney(){
+  return currentMember && (currentMember.role === 'md' ||
+    hasPosition('MD') || hasPosition('FA'));
+}
+
+function money(n){
+  return '₦' + Number(n).toLocaleString('en-NG');
+}
+
+async function renderFinancials(){
+  const body = document.getElementById('panel-body-financials');
+  if (!body || !currentMember) return;
+  body.innerHTML = 'Loading...';
+  let html = '';
+
+  const { data: info } = await supabaseClient.from('content')
+    .select('*').eq('category', 'contributions')
+    .order('created_at', {ascending:false}).limit(1);
+  html += '<h3 style="color:#fff;margin-bottom:8px">How to Make Major Contributions</h3>';
+  if (info && info.length){
+    html += '<div style="white-space:pre-wrap;margin-bottom:14px">' +
+      esc(info[0].body) + '</div>';
+  } else {
+    html += '<p style="margin-bottom:14px">Contribution details coming soon.</p>';
+  }
+  if (canManageMoney()){
+    html += '<textarea id="contrib-info" rows="4" ' +
+      'placeholder="Bank, account number, account name, instructions...">' +
+      (info && info.length ? esc(info[0].body) : '') + '</textarea>' +
+      '<button onclick="saveContribInfo()">Save Contribution Details</button>';
+  }
+
+  const { data: myDebts } = await supabaseClient.from('debts')
+    .select('*').eq('member_id', currentMember.id)
+    .order('created_at', {ascending:false});
+  const unpaid = (myDebts || []).filter(function(d){ return d.status === 'unpaid'; });
+  const total = unpaid.reduce(function(s,d){ return s + Number(d.amount); }, 0);
+  html += '<h3 style="color:#fff;margin:22px 0 8px">My Debts</h3>';
+  html += unpaid.length
+    ? '<p style="color:#ff9aa2;font-weight:700">Total owed: ' + money(total) + '</p>'
+    : '<p style="color:#b7e332">You owe nothing. 🎉</p>';
+  html += (myDebts || []).map(function(d){
+    const date = new Date(d.created_at).toLocaleDateString('en-GB',
+      {day:'numeric', month:'long', year:'numeric'});
+    const color = d.status === 'unpaid' ? '#ff9aa2' : '#b7e332';
+    return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
+      '<strong style="color:#fff">' + esc(d.title) + '</strong> - ' + money(d.amount) +
+      '<div style="font-size:13px;color:' + color + '">' +
+      esc(d.status.toUpperCase()) + ' | ' + date +
+      (d.note ? ' | ' + esc(d.note) : '') + '</div></div>';
+  }).join('');
+
+  if (canManageMoney()){
+    const { data: members } = await supabaseClient.from('members')
+      .select('id,full_name,member_code').eq('status','active')
+      .order('full_name', {ascending:true});
+    const { data: allDebts } = await supabaseClient.from('debts')
+      .select('*').eq('status','unpaid')
+      .order('created_at', {ascending:false});
+    const names = {};
+    (members || []).forEach(function(m){ names[m.id] = m.full_name; });
+
+    html += '<h3 style="color:#fff;margin:26px 0 8px">FA / MD: Add a Debt</h3>' +
+      '<label>Member</label><select id="debt-member">' +
+      (members || []).map(function(m){
+        return '<option value="' + m.id + '">' + esc(m.full_name) +
+          ' (' + esc(m.member_code) + ')</option>';
+      }).join('') + '</select>' +
+      '<label>Title</label><input id="debt-title" placeholder="e.g. Late fee, Uniform balance">' +
+      '<label>Amount (₦)</label><input id="debt-amount" type="number" min="1" placeholder="150">' +
+      '<label>Note (optional)</label><input id="debt-note" placeholder="Optional note">' +
+      '<button onclick="addDebt()">Add Debt</button>';
+
+    html += '<h3 style="color:#fff;margin:26px 0 8px">All Unpaid Debts (' +
+      (allDebts || []).length + ')</h3>';
+    html += (allDebts || []).length ? allDebts.map(function(d){
+      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
+        '<strong style="color:#fff">' + esc(names[d.member_id] || 'Member') + '</strong><br>' +
+        esc(d.title) + ' - ' + money(d.amount) +
+        '<button class="save" onclick="markDebtPaid(\'' + d.id + '\')">Mark Paid</button>' +
+        '<button class="reject" onclick="deleteDebt(\'' + d.id + '\')">Remove</button></div>';
+    }).join('') : '<p>Nobody owes anything.</p>';
+  }
+
+  body.innerHTML = html;
+}
+
+async function saveContribInfo(){
+  const text = document.getElementById('contrib-info').value.trim();
+  if (!text){ alert('Type the contribution details first.'); return; }
+  const { error } = await supabaseClient.from('content').insert({
+    category: 'contributions', title: 'Contribution Details',
+    body: text, posted_by: currentMember.full_name
+  });
+  if (error){ alert('Failed: ' + error.message); return; }
+  alert('Saved.');
+  renderFinancials();
+}
+
+async function addDebt(){
+  const memberId = document.getElementById('debt-member').value;
+  const title = document.getElementById('debt-title').value.trim();
+  const amount = Number(document.getElementById('debt-amount').value);
+  const note = document.getElementById('debt-note').value.trim();
+  if (!title || !amount){ alert('Enter a title and amount.'); return; }
+  const { error } = await supabaseClient.from('debts').insert({
+    member_id: memberId, title: title, amount: amount,
+    note: note || null, created_by: currentMember.full_name
+  });
+  if (error){ alert('Failed: ' + error.message); return; }
+  alert('Debt added.');
+  renderFinancials();
+}
+
+async function markDebtPaid(id){
+  if (!confirm('Mark this debt as paid?')) return;
+  const { error } = await supabaseClient.from('debts')
+    .update({status:'paid', paid_at:new Date().toISOString()}).eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  renderFinancials();
+}
+
+async function deleteDebt(id){
+  if (!confirm('Remove this debt completely?')) return;
+  const { error } = await supabaseClient.from('debts').delete().eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  renderFinancials();
+}
+
+const showPanelBeforeMoney = showPanel;
+showPanel = function(name){
+  showPanelBeforeMoney(name);
+  if (name === 'financials') renderFinancials();
+};
 </script>
 </body>
 </html> 
