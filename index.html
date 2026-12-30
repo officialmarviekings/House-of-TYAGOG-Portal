@@ -770,6 +770,10 @@ function showPanel(name){
     panel.scrollIntoView({behavior:'smooth'});
   }
 }
+  setInterval(function(){
+  const wrap = document.getElementById('menu-wrap');
+  if (wrap) wrap.style.display = currentMember ? 'block' : 'none';
+}, 500);
 </script>
 </body>
 </html>
