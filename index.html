@@ -754,7 +754,7 @@ function confirmedPositions(id){
     }).join('');
 
   const main = document.querySelector('main') || document.body;
-  main.insertBefore(wrap, main.firstChild);
+  main.insertBefore(wrap, ma.firstChild);
 })();
 
 function showPanel(name){
@@ -774,6 +774,83 @@ function showPanel(name){
   const wrap = document.getElementById('menu-wrap');
   if (wrap) wrap.style.display = currentMember ? 'block' : 'none';
 }, 500);
+  function canPostContent(category){
+  if (!currentMember) return false;
+  const pos = currentMember.positions || [];
+  if (currentMember.role === 'md' || pos.includes('MD')) return true;
+  if (pos.includes('GS') && category !== 'constitution') return true;
+  return false;
+}
+
+async function renderContent(category){
+  const body = document.getElementById('panel-body-' + category);
+  if (!body || !currentMember) return;
+  const { data } = await supabaseClient.from('content')
+    .select('*').eq('category', category)
+    .order('created_at', {ascending:false});
+  let html = '';
+  if (canPostContent(category)){
+    html += '<input id="new-title-' + category + '" placeholder="Title" ' +
+      'style="width:100%;padding:11px;margin-bottom:8px;border-radius:8px;border:1px solid #33477a;background:#0d1730;color:#fff">';
+    if (category === 'events'){
+      html += '<input type="date" id="new-date-events" ' +
+        'style="width:100%;padding:11px;margin-bottom:8px;border-radius:8px;border:1px solid #33477a;background:#0d1730;color:#fff">';
+    }
+    html += '<textarea id="new-body-' + category + '" rows="5" placeholder="Write here..." ' +
+      'style="width:100%;padding:11px;margin-bottom:8px;border-radius:8px;border:1px solid #33477a;background:#0d1730;color:#fff"></textarea>' +
+      '<button onclick="postContent(\'' + category + '\')" ' +
+      'style="background:#c9a227;color:#111;border:0;padding:11px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin-bottom:16px">Post</button>';
+  }
+  if (!data || !data.length){
+    html += '<p>Nothing here yet.</p>';
+  } else {
+    html += data.map(function(item){
+      const date = item.event_date
+        ? new Date(item.event_date + 'T00:00:00').toLocaleDateString('en-GB',
+            {weekday:'long', day:'numeric', month:'long', year:'numeric'})
+        : new Date(item.created_at).toLocaleDateString('en-GB',
+            {day:'numeric', month:'long', year:'numeric'});
+      const del = canPostContent(category)
+        ? ' <button onclick="deleteContent(\'' + item.id + '\',\'' + category + '\')" ' +
+          'style="background:none;border:0;color:#ff8a8a;cursor:pointer;font-size:13px">Delete</button>'
+        : '';
+      return '<div style="border-top:1px solid #26365c;padding:14px 0">' +
+        '<strong style="color:#fff;font-size:16px">' + esc(item.title) + '</strong>' + del +
+        '<div style="font-size:12px;color:#8fa3c8;margin:4px 0 8px">' + date +
+        (item.posted_by ? ' | ' + esc(item.posted_by) : '') + '</div>' +
+        '<div style="white-space:pre-wrap">' + esc(item.body) + '</div></div>';
+    }).join('');
+  }
+  body.innerHTML = html;
+}
+
+async function postContent(category){
+  const title = document.getElementById('new-title-' + category).value.trim();
+  const text = document.getElementById('new-body-' + category).value.trim();
+  if (!title || !text){ alert('Enter a title and the content.'); return; }
+  const row = { category: category, title: title, body: text,
+    posted_by: currentMember.full_name };
+  if (category === 'events'){
+    row.event_date = document.getElementById('new-date-events').value || null;
+  }
+  const { error } = await supabaseClient.from('content').insert(row);
+  if (error){ alert('Failed: ' + error.message); return; }
+  renderContent(category);
+}
+
+async function deleteContent(id, category){
+  if (!confirm('Delete this?')) return;
+  await supabaseClient.from('content').delete().eq('id', id);
+  renderContent(category);
+}
+
+const oldShowPanel = showPanel;
+showPanel = function(name){
+  oldShowPanel(name);
+  if (['announcements','events','constitution','minutes'].includes(name)){
+    renderContent(name);
+  }
+};
 </script>
 </body>
 </html>
