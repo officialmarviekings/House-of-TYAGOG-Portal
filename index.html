@@ -715,6 +715,61 @@ function confirmedPositions(id){
   loadApplications();
   loadMembers();
   }
+  (function(){
+  const style = document.createElement('style');
+  style.textContent =
+    '.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}' +
+    '.menu-card{background:#16233f;border:1px solid #26365c;border-radius:14px;' +
+    'padding:20px 14px;text-align:center;cursor:pointer;color:#fff;' +
+    'font-weight:700;font-size:15px}' +
+    '.menu-card:active{background:#1e2f52}' +
+    '.menu-card span{display:block;font-size:26px;margin-bottom:8px}' +
+    '.panel{display:none;background:#111c33;border:1px solid #26365c;' +
+    'border-radius:14px;padding:18px;margin:16px 0;color:#dbe4f3;line-height:1.7}' +
+    '.panel h2{color:#fff;margin-bottom:10px;font-size:19px}';
+  document.head.appendChild(style);
+
+  const cards = [
+    ['financials','💰','Financials'],
+    ['announcements','📢','Announcements'],
+    ['attendance','✅','Attendance'],
+    ['events','📅','Events'],
+    ['constitution','📜','The Constitution'],
+    ['minutes','📝','Meeting Minutes'],
+    ['chat','💬','Chat'],
+    ['directory','👥','Members Directory']
+  ];
+
+  const wrap = document.createElement('div');
+  wrap.id = 'menu-wrap';
+  wrap.innerHTML =
+    '<div class="menu-grid">' + cards.map(function(c){
+      return '<div class="menu-card" onclick="showPanel(\'' + c[0] + '\')">' +
+        '<span>' + c[1] + '</span>' + c[2] + '</div>';
+    }).join('') + '</div>' +
+    cards.filter(function(c){ return c[0] !== 'directory'; }).map(function(c){
+      return '<div class="panel" id="panel-' + c[0] + '">' +
+        '<h2>' + c[1] + ' ' + c[2] + '</h2>' +
+        '<div id="panel-body-' + c[0] + '">Coming soon.</div></div>';
+    }).join('');
+
+  const main = document.querySelector('main') || document.body;
+  main.insertBefore(wrap, main.firstChild);
+})();
+
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(function(p){ p.style.display = 'none'; });
+  if (name === 'directory'){
+    const el = document.getElementById('members');
+    if (el) el.scrollIntoView({behavior:'smooth'});
+    return;
+  }
+  const panel = document.getElementById('panel-' + name);
+  if (panel){
+    panel.style.display = 'block';
+    panel.scrollIntoView({behavior:'smooth'});
+  }
+}
 </script>
 </body>
 </html>
