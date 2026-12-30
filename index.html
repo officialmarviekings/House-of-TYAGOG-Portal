@@ -18,7 +18,7 @@ h1{font-family:'Cinzel',serif;font-size:clamp(28px,8vw,42px);text-align:center;m
 .tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:36px}
 .card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:32px 26px;margin-bottom:20px}
 label{display:block;font-size:13px;font-weight:700;margin:20px 0 8px}
-input,select{width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
+input,select,textarea{width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
 button{width:100%;margin-top:28px;padding:16px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit}
 button:disabled{opacity:.6;cursor:wait}
 .message{margin-top:20px;font-size:15px;line-height:1.6;text-align:center;min-height:24px}
@@ -43,6 +43,15 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
 .birthday{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}
 .birthday strong{color:var(--light-gold)}
 .birthday span{color:#dbe4f3;text-align:right}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
+.menu-card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:20px 14px;text-align:center;cursor:pointer;color:#fff;font-weight:700;font-size:15px}
+.menu-card:active{background:var(--mid)}
+.menu-card span{display:block;font-size:26px;margin-bottom:8px}
+.panel{display:none;background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:26px;margin-bottom:20px;color:#dbe4f3;line-height:1.7}
+.panel h2{color:#fff;margin-bottom:14px}
+.checks{font-size:14px;line-height:2}
+.checks label{display:inline-block;margin:0 14px 0 0;font-weight:400}
+.checks input{width:auto;margin-right:5px}
 </style>
 </head>
 <body>
@@ -70,6 +79,11 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
       <button id="logout-button" type="button">Sign Out</button>
     </div>
 
+    <div class="menu-grid" id="menu-grid"></div>
+    <div id="panels"></div>
+
+    <div id="my-warnings"></div>
+
     <div class="card">
       <h2>My Profile</h2>
       <img id="avatar" class="hidden" alt="Profile picture">
@@ -77,6 +91,11 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
       <input id="avatar-file" type="file" accept="image/*">
       <button id="avatar-button" type="button">Upload Picture</button>
       <p class="message" id="avatar-message"></p>
+    </div>
+
+    <div class="card" id="my-details-card">
+      <h2>My Details</h2>
+      <div class="app"><p id="my-details"></p></div>
     </div>
 
     <div class="card hidden" id="birthdays-card">
@@ -126,34 +145,220 @@ const supabaseClient = window.supabase.createClient(
 let currentMember = null;
 let allMembers = [];
 
+const ALL_POSITIONS = ['MD','GS','FA','PFC','ESM','SAC','UPC','MCD','MCO','DO','MWO','VT'];
+const CARDS = [
+  ['financials','💰','Financials'],
+  ['announcements','📢','Announcements'],
+  ['attendance','✅','Attendance'],
+  ['events','📅','Events'],
+  ['constitution','📜','The Constitution'],
+  ['minutes','📝','Meeting Minutes'],
+  ['chat','💬','Chat'],
+  ['directory','👥','Members Directory']
+];
+
 function esc(v){
   return String(v == null ? '-' : v)
     .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 }
 function selected(current, value){ return current === value ? ' selected' : ''; }
+function isLeader(){
+  return currentMember && (currentMember.role === 'md' || currentMember.role === 'admin');
+}
+function hasPosition(p){
+  return currentMember && (currentMember.positions || []).includes(p);
+}
+function birthdayText(m){
+  const months = ['January','February','March','April','May','June',
+    'July','August','September','October','November','December'];
+  if (m.birth_day && m.birth_month){
+    let text = m.birth_day + ' ' + months[m.birth_month - 1];
+    if (m.date_of_birth) text += ' ' + m.date_of_birth.slice(0,4);
+    if (m.age_range) text += ' (Age ' + m.age_range + ')';
+    return text;
+  }
+  return m.date_of_birth || '-';
+}
+function positionChecks(cssClass, chosen){
+  return '<div class="checks">' + ALL_POSITIONS.map(function(p){
+    const checked = (chosen || []).includes(p) ? ' checked' : '';
+    return '<label><input type="checkbox" class="' + cssClass + '" value="' + p + '"' +
+      checked + '>' + p + '</label>';
+  }).join('') + '</div>';
+}
+function checkedValues(cssClass){
+  return Array.from(document.querySelectorAll('.' + cssClass + ':checked'))
+    .map(function(c){ return c.value; });
+}
+
+function buildMenu(){
+  document.getElementById('menu-grid').innerHTML = CARDS.map(function(c){
+    return '<div class="menu-card" onclick="showPanel(\'' + c[0] + '\')">' +
+      '<span>' + c[1] + '</span>' + c[2] + '</div>';
+  }).join('');
+  document.getElementById('panels').innerHTML =
+    CARDS.filter(function(c){ return c[0] !== 'directory'; }).map(function(c){
+      return '<div class="panel" id="panel-' + c[0] + '">' +
+        '<h2>' + c[1] + ' ' + c[2] + '</h2>' +
+        '<div id="panel-body-' + c[0] + '">Coming soon.</div></div>';
+    }).join('');
+}
+
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(function(p){ p.style.display = 'none'; });
+  if (name === 'directory'){
+    const card = document.getElementById('members-card');
+    if (card.classList.contains('hidden')){
+      alert('The directory is available to the MD and admins for now.');
+      return;
+    }
+    card.scrollIntoView({behavior:'smooth'});
+    return;
+  }
+  const panel = document.getElementById('panel-' + name);
+  if (panel){
+    panel.style.display = 'block';
+    panel.scrollIntoView({behavior:'smooth'});
+  }
+  if (['announcements','events','constitution','minutes'].includes(name)){
+    renderContent(name);
+  }
+}
 
 async function showDashboard(member){
   currentMember = member;
-    if (member.status !== 'active'){
+  if (member.status !== 'active'){
     await supabaseClient.auth.signOut();
     alert('Your account is inactive. Please contact the MD.');
     location.reload();
     return;
-    }
+  }
   document.getElementById('login-card').classList.add('hidden');
   document.getElementById('dashboard').classList.remove('hidden');
   document.getElementById('welcome').textContent = 'Welcome, ' + member.full_name;
   document.getElementById('member-info').textContent =
-    member.member_code + ' | ' + member.role.toUpperCase() + ' | ' + member.department_code;
+    member.member_code + ' | ' + member.role.toUpperCase() + ' | ' + member.department_code +
+    ((member.positions || []).length ? ' | ' + member.positions.join(', ') : '');
   if (member.avatar_url){
     const img = document.getElementById('avatar');
     img.src = member.avatar_url;
     img.classList.remove('hidden');
   }
-  if (member.role === 'md' || member.role === 'admin'){
+  buildMenu();
+  renderMyDetails();
+  loadMyWarnings();
+  if (isLeader()){
     loadApplications();
     loadMembers();
   }
+}
+
+function renderMyDetails(){
+  const m = currentMember;
+  document.getElementById('my-details').innerHTML =
+    '<strong>Name:</strong> ' + esc(m.full_name) + '<br>' +
+    '<strong>Member Code:</strong> ' + esc(m.member_code) + '<br>' +
+    '<strong>Department:</strong> ' + esc(m.department_code) + '<br>' +
+    '<strong>Classification:</strong> ' + esc(m.classification) + '<br>' +
+    '<strong>Position(s):</strong> ' + esc((m.positions || []).join(', ') || '-') + '<br>' +
+    '<strong>Role:</strong> ' + esc(m.role) + '<br>' +
+    '<strong>Status:</strong> ' + esc(m.status) + '<br>' +
+    '<strong>Phone:</strong> ' + esc(m.phone) + '<br>' +
+    '<strong>Email:</strong> ' + esc(m.email) + '<br>' +
+    '<strong>Gender:</strong> ' + esc(m.gender) + '<br>' +
+    '<strong>Birthday:</strong> ' + esc(birthdayText(m)) + '<br>' +
+    '<strong>Address:</strong> ' + esc(m.address) + '<br>' +
+    '<strong>Date Joined:</strong> ' + esc(m.date_joined) + '<br>' +
+    '<strong>Skills:</strong> ' + esc(m.skills) + '<br>' +
+    '<strong>Emergency Contact:</strong> ' + esc(m.emergency_contact) + '<br>' +
+    '<strong>Church Status:</strong> ' + esc(m.church_status);
+}
+
+async function loadMyWarnings(){
+  const { data } = await supabaseClient
+    .from('warnings').select('*')
+    .eq('member_id', currentMember.id)
+    .order('created_at', {ascending:false});
+  if (!data || !data.length) return;
+  document.getElementById('my-warnings').innerHTML =
+    '<div class="card" style="border-color:#ff9aa2">' +
+    '<h2 style="color:#ff9aa2">My Warnings (' + data.length + ')</h2>' +
+    data.map(function(w){
+      const date = new Date(w.created_at).toLocaleDateString('en-GB',
+        {day:'numeric', month:'long', year:'numeric'});
+      return '<div class="app" style="border-color:#ff9aa2"><p>' +
+        '<strong style="color:#ff9aa2">' + esc(w.status.toUpperCase()) + '</strong><br>' +
+        '<strong>Date:</strong> ' + date + '<br>' +
+        '<strong>Offence:</strong> ' + esc(w.offence) + '<br>' +
+        '<strong>Punishment:</strong> ' + esc(w.punishment) + '<br>' +
+        '<strong>Issued by:</strong> ' + esc(w.issued_by) + '</p></div>';
+    }).join('') + '</div>';
+}
+
+function canPostContent(category){
+  if (!currentMember) return false;
+  if (currentMember.role === 'md' || hasPosition('MD')) return true;
+  if (hasPosition('GS') && category !== 'constitution') return true;
+  return false;
+}
+
+async function renderContent(category){
+  const body = document.getElementById('panel-body-' + category);
+  if (!body || !currentMember) return;
+  const { data } = await supabaseClient.from('content')
+    .select('*').eq('category', category)
+    .order('created_at', {ascending:false});
+  let html = '';
+  if (canPostContent(category)){
+    html += '<label>Title</label><input id="new-title-' + category + '" placeholder="Title">';
+    if (category === 'events'){
+      html += '<label>Event Date</label><input type="date" id="new-date-events">';
+    }
+    html += '<label>Content</label>' +
+      '<textarea id="new-body-' + category + '" rows="5" placeholder="Write here..."></textarea>' +
+      '<button onclick="postContent(\'' + category + '\')">Post</button>';
+  }
+  if (!data || !data.length){
+    html += '<p style="margin-top:14px">Nothing here yet.</p>';
+  } else {
+    html += data.map(function(item){
+      const date = item.event_date
+        ? new Date(item.event_date + 'T00:00:00').toLocaleDateString('en-GB',
+            {weekday:'long', day:'numeric', month:'long', year:'numeric'})
+        : new Date(item.created_at).toLocaleDateString('en-GB',
+            {day:'numeric', month:'long', year:'numeric'});
+      const del = canPostContent(category)
+        ? ' <a href="#" onclick="deleteContent(\'' + item.id + '\',\'' + category +
+          '\');return false" style="color:#ff8a8a;font-size:13px">Delete</a>'
+        : '';
+      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:14px 0">' +
+        '<strong style="color:#fff;font-size:16px">' + esc(item.title) + '</strong>' + del +
+        '<div style="font-size:12px;color:#8fa3c8;margin:4px 0 8px">' + date +
+        (item.posted_by ? ' | ' + esc(item.posted_by) : '') + '</div>' +
+        '<div style="white-space:pre-wrap">' + esc(item.body) + '</div></div>';
+    }).join('');
+  }
+  body.innerHTML = html;
+}
+
+async function postContent(category){
+  const title = document.getElementById('new-title-' + category).value.trim();
+  const text = document.getElementById('new-body-' + category).value.trim();
+  if (!title || !text){ alert('Enter a title and the content.'); return; }
+  const row = { category: category, title: title, body: text,
+    posted_by: currentMember.full_name };
+  if (category === 'events'){
+    row.event_date = document.getElementById('new-date-events').value || null;
+  }
+  const { error } = await supabaseClient.from('content').insert(row);
+  if (error){ alert('Failed: ' + error.message); return; }
+  renderContent(category);
+}
+
+async function deleteContent(id, category){
+  if (!confirm('Delete this?')) return;
+  await supabaseClient.from('content').delete().eq('id', id);
+  renderContent(category);
 }
 
 function toggleMember(id){
@@ -174,10 +379,11 @@ async function loadMembers(){
 
 function renderBirthdays(){
   const today = new Date(); today.setHours(0,0,0,0);
-  const list = allMembers.filter(function(m){ return m.date_of_birth; }).map(function(m){
-    const dob = new Date(m.date_of_birth + 'T00:00:00');
-    let next = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
-    if (next < today) next = new Date(today.getFullYear() + 1, dob.getMonth(), dob.getDate());
+  const list = allMembers.filter(function(m){
+    return m.birth_day && m.birth_month;
+  }).map(function(m){
+    let next = new Date(today.getFullYear(), m.birth_month - 1, m.birth_day);
+    if (next < today) next = new Date(today.getFullYear() + 1, m.birth_month - 1, m.birth_day);
     const days = Math.round((next - today) / 86400000);
     return { name: m.full_name, date: next, days: days, dept: m.department_code };
   }).sort(function(a,b){ return a.days - b.days; }).slice(0,10);
@@ -188,7 +394,8 @@ function renderBirthdays(){
       '<span>' + dateText + ' | ' + esc(b.dept) + '<br>' + when + '</span></div>';
   }).join('') : '<p class="message">No birthdays recorded yet.</p>';
 }
-  function renderMembers(){
+
+function renderMembers(){
   const box = document.getElementById('members');
   const msg = document.getElementById('members-message');
   const q = document.getElementById('member-search').value.trim().toLowerCase();
@@ -213,13 +420,15 @@ function renderBirthdays(){
     return '<div class="app">' +
       '<div class="member-head" onclick="toggleMember(\'' + m.id + '\')">' + pic +
       '<div><h3 style="margin-bottom:4px">' + esc(m.full_name) + '</h3>' +
-      '<p>' + esc(m.member_code) + '<br>' + esc(m.department_code) + ' | ' + esc(m.classification) + ' | ' + esc(m.role.toUpperCase()) + '</p>' +
+      '<p>' + esc(m.member_code) + '<br>' + esc(m.department_code) + ' | ' +
+      esc(m.classification) + ' | ' + esc(m.role.toUpperCase()) +
+      ((m.positions || []).length ? '<br>' + esc(m.positions.join(', ')) : '') + '</p>' +
       '<span class="tap-hint">Tap for full details</span></div></div>' +
       '<div id="member-' + m.id + '" class="member-details hidden"><p>' +
+      '<strong>Birthday:</strong> ' + esc(birthdayText(m)) + '<br>' +
       '<strong>Phone:</strong> ' + esc(m.phone) + '<br>' +
       '<strong>Email:</strong> ' + esc(m.email) + '<br>' +
       '<strong>Gender:</strong> ' + esc(m.gender) + '<br>' +
-      '<strong>Date of Birth:</strong> ' + esc(m.date_of_birth) + '<br>' +
       '<strong>Address:</strong> ' + esc(m.address) + '<br>' +
       '<strong>Date Joined TYAGOG:</strong> ' + esc(m.date_joined) + '<br>' +
       '<strong>Preferred Departments:</strong> ' + esc((m.preferred_departments || []).join(', ') || '-') + '<br>' +
@@ -249,16 +458,27 @@ function renderBirthdays(){
       '<option value="active"' + selected(m.status,'active') + '>Active</option>' +
       '<option value="inactive"' + selected(m.status,'inactive') + '>Inactive</option>' +
       '</select></div></div>' +
+      '<label>Position(s)</label>' + positionChecks('edit-pos-' + m.id, m.positions) +
       '<button class="save" onclick="saveMember(\'' + m.id + '\')">Save Changes</button>' +
+      '<label>Warnings</label>' +
+      '<div id="warnings-' + m.id + '"><p>Loading...</p></div>' +
+      '<label>Offence</label>' +
+      '<textarea id="offence-' + m.id + '" rows="3" placeholder="What did the member do?"></textarea>' +
+      '<label>Punishment</label>' +
+      '<textarea id="punishment-' + m.id + '" rows="2" placeholder="e.g. Suspended for 2 rehearsals. Next offence: dismissal."></textarea>' +
+      '<button class="reject" onclick="issueWarning(\'' + m.id + '\')">Issue Warning</button>' +
       '</div></div>';
   }).join('');
-  }
-  async function saveMember(id){
+  data.forEach(function(m){ loadWarningList(m.id); });
+}
+
+async function saveMember(id){
   const member = allMembers.find(function(m){ return m.id === id; });
   const dept = document.getElementById('edit-dept-' + id).value;
   const cls = document.getElementById('edit-class-' + id).value;
   const role = document.getElementById('edit-role-' + id).value;
   const status = document.getElementById('edit-status-' + id).value;
+  const positions = checkedValues('edit-pos-' + id);
   const parts = member.member_code.split('-');
   parts[1] = dept;
   parts[2] = cls;
@@ -268,6 +488,7 @@ function renderBirthdays(){
     classification: cls,
     role: role,
     status: status,
+    positions: positions,
     member_code: newCode
   }).eq('id', id);
   if (error){ alert('Save failed: ' + error.message); return; }
@@ -275,172 +496,7 @@ function renderBirthdays(){
   loadMembers();
 }
 
-async function loadApplications(){
-  const card = document.getElementById('applications-card');
-  const box = document.getElementById('applications');
-  const msg = document.getElementById('applications-message');
-  card.classList.remove('hidden');
-  const { data, error } = await supabaseClient
-    .from('applications').select('*')
-    .eq('status','pending').order('created_at', {ascending:true});
-  if (error){ msg.textContent = 'Could not load applications.'; msg.className = 'message error'; return; }
-  if (!data.length){ box.innerHTML = ''; msg.textContent = 'No pending applications.'; msg.className = 'message success'; return; }
-  msg.textContent = '';
-  box.innerHTML = data.map(function(app){
-    return '<div class="app" id="app-' + app.id + '">' +
-      '<h3>' + esc(app.full_name) + '</h3>' +
-      '<p><strong>Phone:</strong> ' + esc(app.phone) + '<br>' +
-      '<strong>Email:</strong> ' + esc(app.email) + '<br>' +
-      '<strong>Gender:</strong> ' + esc(app.gender) + ' | <strong>Born:</strong> ' + esc(app.date_of_birth) + '<br>' +
-      '<strong>Address:</strong> ' + esc(app.address) + '<br>' +
-      '<strong>Joined TYAGOG:</strong> ' + esc(app.date_joined) + '<br>' +
-      '<strong>Preferred:</strong> ' + esc((app.preferred_departments || []).join(', ')) + '<br>' +
-      '<strong>Skills:</strong> ' + esc(app.skills) + '<br>' +
-      '<strong>Emergency:</strong> ' + esc(app.emergency_contact) + '<br>' +
-      '<strong>Church:</strong> ' + esc(app.church_status) + '<br>' +
-      '<strong>Why:</strong> ' + esc(app.reason_for_joining) + '</p>' +
-      '<div class="row"><div><label>Department</label>' +
-      '<select id="dept-' + app.id + '"><option>SIN</option><option>DRA</option><option>KEY</option><option>DRM</option><option>CON</option></select></div>' +
-      '<div><label>Classification</label>' +
-      '<select id="class-' + app.id + '"><option value="REG">Regular</option><option value="PRO">Probation</option><option value="EXE">Executive</option></select></div></div>' +
-      '<button class="approve" onclick="approveApplication(\'' + app.id + '\')">Approve</button>' +
-      '<button class="reject" onclick="rejectApplication(\'' + app.id + '\')">Reject</button>' +
-      '</div>';
-  }).join('');
-}
-
-async function approveApplication(id){
-  const dept = document.getElementById('dept-' + id).value;
-  const cls = document.getElementById('class-' + id).value;
-  const { data: app } = await supabaseClient.from('applications').select('*').eq('id', id).single();
-  if (!app || !app.auth_user_id){ alert('This applicant has no account. Ask them to register again.'); return; }
-  const d = app.date_joined.replaceAll('-','').slice(2);
-  const prefix = 'HOT-' + dept + '-' + cls + '-' + d;
-  const { count } = await supabaseClient.from('members')
-    .select('*', {count:'exact', head:true}).like('member_code', prefix + '%');
-  const code = prefix + String((count || 0) + 1).padStart(3,'0');
-  const { error } = await supabaseClient.from('members').insert({
-    auth_user_id: app.auth_user_id,
-    full_name: app.full_name,
-    email: app.email,
-    phone: app.phone,
-    member_code: code,
-    department_code: dept,
-    classification: cls,
-    role: 'member',
-    status: 'active',
-    date_joined: app.date_joined,
-    date_of_birth: app.date_of_birth,
-    gender: app.gender,
-    address: app.address,
-    skills: app.skills,
-    emergency_contact: app.emergency_contact,
-    church_status: app.church_status,
-    reason_for_joining: app.reason_for_joining,
-    preferred_departments: app.preferred_departments
-  });
-  if (error){ alert('Approval failed: ' + error.message); return; }
-  await supabaseClient.from('applications').update({status:'approved'}).eq('id', id);
-  alert('Approved. Member code: ' + code);
-  loadApplications();
-  loadMembers();
-}
-
-async function rejectApplication(id){
-  if (!confirm('Reject this application?')) return;
-  await supabaseClient.from('applications').update({status:'rejected'}).eq('id', id);
-  loadApplications();
-}
-  document.getElementById('login-form').addEventListener('submit', async function(event){
-  event.preventDefault();
-  const button = document.getElementById('login-button');
-  const message = document.getElementById('login-message');
-  const code = document.getElementById('member-code').value.trim().toUpperCase();
-  const password = document.getElementById('password').value;
-  button.disabled = true; button.textContent = 'Signing In...'; message.textContent = '';
-  const { data: lookup } = await supabaseClient.rpc('get_email_for_member_code', {code: code});
-  if (!lookup){
-    message.textContent = 'Member code not found.'; message.className = 'message error';
-    button.disabled = false; button.textContent = 'Sign In'; return;
-  }
-  const { data, error } = await supabaseClient.auth.signInWithPassword({email: lookup, password: password});
-  if (error){
-    message.textContent = 'Incorrect password.'; message.className = 'message error';
-    button.disabled = false; button.textContent = 'Sign In'; return;
-  }
-  const { data: member } = await supabaseClient.from('members')
-    .select('*').eq('auth_user_id', data.user.id).single();
-  if (!member){
-    message.textContent = 'Account not approved yet.'; message.className = 'message error';
-    button.disabled = false; button.textContent = 'Sign In'; return;
-  }
-  showDashboard(member);
-});
-
-document.getElementById('avatar-button').addEventListener('click', async function(){
-  const file = document.getElementById('avatar-file').files[0];
-  const msg = document.getElementById('avatar-message');
-  if (!file){ msg.textContent = 'Choose a picture first.'; msg.className = 'message error'; return; }
-  msg.textContent = 'Uploading...'; msg.className = 'message';
-  const path = currentMember.id + '-' + Date.now() + '.' + file.name.split('.').pop();
-  const { error: uploadError } = await supabaseClient.storage
-    .from('avatars').upload(path, file, {upsert:true});
-  if (uploadError){ msg.textContent = 'Upload failed: ' + uploadError.message; msg.className = 'message error'; return; }
-  const { data } = supabaseClient.storage.from('avatars').getPublicUrl(path);
-  const { error } = await supabaseClient.from('members')
-    .update({avatar_url: data.publicUrl}).eq('id', currentMember.id);
-  if (error){ msg.textContent = 'Save failed: ' + error.message; msg.className = 'message error'; return; }
-  const img = document.getElementById('avatar');
-  img.src = data.publicUrl;
-  img.classList.remove('hidden');
-  msg.textContent = 'Profile picture saved.'; msg.className = 'message success';
-  if (currentMember.role === 'md' || currentMember.role === 'admin') loadMembers();
-});
-
-document.getElementById('logout-button').addEventListener('click', async function(){
-  await supabaseClient.auth.signOut();
-  location.reload();
-});
-
-(async function(){
-  const { data } = await supabaseClient.auth.getSession();
-  if (data.session){
-    const { data: member } = await supabaseClient.from('members')
-      .select('*').eq('auth_user_id', data.session.user.id).single();
-    if (member) showDashboard(member);
-  }
-})();
-  setInterval(function(){
-  if (!currentMember) return;
-  if (document.getElementById('dashboard').classList.contains('hidden')) return;
-  let card = document.getElementById('my-details-card');
-  if (!card){
-    card = document.createElement('div');
-    card.className = 'card';
-    card.id = 'my-details-card';
-    const dashboard = document.getElementById('dashboard');
-    dashboard.insertBefore(card, dashboard.children[2]);
-  }
-  const m = currentMember;
-  card.innerHTML = '<h2>My Details</h2><div class="app"><p>' +
-    '<strong>Name:</strong> ' + esc(m.full_name) + '<br>' +
-    '<strong>Member Code:</strong> ' + esc(m.member_code) + '<br>' +
-    '<strong>Department:</strong> ' + esc(m.department_code) + '<br>' +
-    '<strong>Classification:</strong> ' + esc(m.classification) + '<br>' +
-    '<strong>Role:</strong> ' + esc(m.role) + '<br>' +
-    '<strong>Status:</strong> ' + esc(m.status) + '<br>' +
-    '<strong>Phone:</strong> ' + esc(m.phone) + '<br>' +
-    '<strong>Email:</strong> ' + esc(m.email) + '<br>' +
-    '<strong>Gender:</strong> ' + esc(m.gender) + '<br>' +
-    '<strong>Date of Birth:</strong> ' + esc(m.date_of_birth) + '<br>' +
-    '<strong>Address:</strong> ' + esc(m.address) + '<br>' +
-    '<strong>Date Joined:</strong> ' + esc(m.date_joined) + '<br>' +
-    '<strong>Skills:</strong> ' + esc(m.skills) + '<br>' +
-    '<strong>Emergency Contact:</strong> ' + esc(m.emergency_contact) + '<br>' +
-    '<strong>Church Status:</strong> ' + esc(m.church_status) +
-    '</p></div>';
-}, 1000);
-  async function loadWarningList(memberId){
+async function loadWarningList(memberId){
   const box = document.getElementById('warnings-' + memberId);
   if (!box) return;
   const { data, error } = await supabaseClient
@@ -489,195 +545,50 @@ async function resolveWarning(warningId, memberId){
   if (error){ alert('Failed: ' + error.message); return; }
   loadWarningList(memberId);
 }
-  let myWarningsLoadedFor = null;
 
-setInterval(async function(){
-  if (!currentMember) return;
-  if (document.getElementById('dashboard').classList.contains('hidden')) return;
-
-  if (currentMember.role === 'md' || currentMember.role === 'admin'){
-    allMembers.forEach(function(m){
-      const detail = document.getElementById('member-' + m.id);
-      if (!detail || document.getElementById('warn-box-' + m.id)) return;
-      const box = document.createElement('div');
-      box.id = 'warn-box-' + m.id;
-      box.innerHTML =
-        '<label>Warnings</label>' +
-        '<div id="warnings-' + m.id + '"><p>Loading...</p></div>' +
-        '<label>Offence</label>' +
-        '<textarea id="offence-' + m.id + '" rows="3" placeholder="What did the member do?" ' +
-        'style="width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--royal);color:#fff;font-size:16px;font-family:inherit"></textarea>' +
-        '<label>Punishment</label>' +
-        '<textarea id="punishment-' + m.id + '" rows="2" placeholder="e.g. Suspended for 2 rehearsals. Next offence: dismissal." ' +
-        'style="width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--royal);color:#fff;font-size:16px;font-family:inherit"></textarea>' +
-        '<button class="reject" onclick="issueWarning(\'' + m.id + '\')">Issue Warning</button>';
-      detail.appendChild(box);
-      loadWarningList(m.id);
-    });
-  }
-
-  if (myWarningsLoadedFor !== currentMember.id){
-    myWarningsLoadedFor = currentMember.id;
-    const { data } = await supabaseClient
-      .from('warnings').select('*')
-      .eq('member_id', currentMember.id)
-      .order('created_at', {ascending:false});
-    if (data && data.length){
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.style.borderColor = '#ff9aa2';
-      card.innerHTML = '<h2 style="color:#ff9aa2">My Warnings (' + data.length + ')</h2>' +
-        data.map(function(w){
-          const date = new Date(w.created_at).toLocaleDateString('en-GB',
-            {day:'numeric', month:'long', year:'numeric'});
-          return '<div class="app" style="border-color:#ff9aa2"><p>' +
-            '<strong style="color:#ff9aa2">' + esc(w.status.toUpperCase()) + '</strong><br>' +
-            '<strong>Date:</strong> ' + date + '<br>' +
-            '<strong>Offence:</strong> ' + esc(w.offence) + '<br>' +
-            '<strong>Punishment:</strong> ' + esc(w.punishment) + '<br>' +
-            '<strong>Issued by:</strong> ' + esc(w.issued_by) + '</p></div>';
-        }).join('');
-      const dashboard = document.getElementById('dashboard');
-      dashboard.insertBefore(card, dashboard.children[1]);
-    }
-  }
-}, 1500);
-  function birthdayText(m){
-  const months = ['January','February','March','April','May','June',
-    'July','August','September','October','November','December'];
-  if (m.birth_day && m.birth_month){
-    let text = m.birth_day + ' ' + months[m.birth_month - 1];
-    if (m.date_of_birth) text += ' ' + m.date_of_birth.slice(0,4);
-    if (m.age_range) text += ' (Age ' + m.age_range + ')';
-    return text;
-  }
-  return m.date_of_birth || '-';
-}
-
-async function renderBirthdays(){
-  const today = new Date(); today.setHours(0,0,0,0);
-  const list = allMembers.filter(function(m){
-    return m.birth_day && m.birth_month;
-  }).map(function(m){
-    let next = new Date(today.getFullYear(), m.birth_month - 1, m.birth_day);
-    if (next < today) next = new Date(today.getFullYear() + 1, m.birth_month - 1, m.birth_day);
-    const days = Math.round((next - today) / 86400000);
-    return { name: m.full_name, date: next, days: days, dept: m.department_code };
-  }).sort(function(a,b){ return a.days - b.days; }).slice(0,10);
-  document.getElementById('birthdays').innerHTML = list.length ? list.map(function(b){
-    const when = b.days === 0 ? 'Today' : b.days === 1 ? 'Tomorrow' : 'In ' + b.days + ' days';
-    const dateText = b.date.toLocaleDateString('en-GB', {day:'numeric', month:'long'});
-    return '<div class="birthday"><strong>' + esc(b.name) + '</strong>' +
-      '<span>' + dateText + ' | ' + esc(b.dept) + '<br>' + when + '</span></div>';
-  }).join('') : '<p class="message">No birthdays recorded yet.</p>';
+async function loadApplications(){
+  const card = document.getElementById('applications-card');
+  const box = document.getElementById('applications');
+  const msg = document.getElementById('applications-message');
+  card.classList.remove('hidden');
+  const { data, error } = await supabaseClient
+    .from('applications').select('*')
+    .eq('status','pending').order('created_at', {ascending:true});
+  if (error){ msg.textContent = 'Could not load applications.'; msg.className = 'message error'; return; }
+  if (!data.length){ box.innerHTML = ''; msg.textContent = 'No pending applications.'; msg.className = 'message success'; return; }
+  msg.textContent = '';
+  box.innerHTML = data.map(function(app){
+    const positionsHtml = app.is_current_member
+      ? '<label>Current member: Yes. Confirm position(s)</label>' +
+        positionChecks('pos-check-' + app.id, app.positions)
+      : '<p><strong>Current member:</strong> No</p>';
+    return '<div class="app" id="app-' + app.id + '">' +
+      '<h3>' + esc(app.full_name) + '</h3>' +
+      '<p><strong>Phone:</strong> ' + esc(app.phone) + '<br>' +
+      '<strong>Email:</strong> ' + esc(app.email) + '<br>' +
+      '<strong>Gender:</strong> ' + esc(app.gender) + ' | <strong>Birthday:</strong> ' + esc(birthdayText(app)) + '<br>' +
+      '<strong>Address:</strong> ' + esc(app.address) + '<br>' +
+      '<strong>Joined TYAGOG:</strong> ' + esc(app.date_joined) + '<br>' +
+      '<strong>Preferred:</strong> ' + esc((app.preferred_departments || []).join(', ')) + '<br>' +
+      '<strong>Skills:</strong> ' + esc(app.skills) + '<br>' +
+      '<strong>Emergency:</strong> ' + esc(app.emergency_contact) + '<br>' +
+      '<strong>Church:</strong> ' + esc(app.church_status) + '<br>' +
+      '<strong>Why:</strong> ' + esc(app.reason_for_joining) + '</p>' +
+      positionsHtml +
+      '<div class="row"><div><label>Department</label>' +
+      '<select id="dept-' + app.id + '"><option>SIN</option><option>DRA</option><option>KEY</option><option>DRM</option><option>CON</option></select></div>' +
+      '<div><label>Classification</label>' +
+      '<select id="class-' + app.id + '"><option value="REG">Regular</option><option value="PRO">Probation</option><option value="EXE">Executive</option></select></div></div>' +
+      '<button class="approve" onclick="approveApplication(\'' + app.id + '\')">Approve</button>' +
+      '<button class="reject" onclick="rejectApplication(\'' + app.id + '\')">Reject</button>' +
+      '</div>';
+  }).join('');
 }
 
 async function approveApplication(id){
   const dept = document.getElementById('dept-' + id).value;
   const cls = document.getElementById('class-' + id).value;
-  const { data: app } = await supabaseClient.from('applications').select('*').eq('id', id).single();
-  if (!app || !app.auth_user_id){ alert('This applicant has no account. Ask them to register again.'); return; }
-  const d = app.date_joined.replaceAll('-','').slice(2);
-  const prefix = 'HOT-' + dept + '-' + cls + '-' + d;
-  const { count } = await supabaseClient.from('members')
-    .select('*', {count:'exact', head:true}).like('member_code', prefix + '%');
-  const code = prefix + String((count || 0) + 1).padStart(3,'0');
-  const { error } = await supabaseClient.from('members').insert({
-    auth_user_id: app.auth_user_id,
-    full_name: app.full_name,
-    email: app.email,
-    phone: app.phone,
-    member_code: code,
-    department_code: dept,
-    classification: cls,
-    role: 'member',
-    status: 'active',
-    date_joined: app.date_joined,
-    date_of_birth: app.date_of_birth,
-    birth_day: app.birth_day,
-    birth_month: app.birth_month,
-    age_range: app.age_range,
-    gender: app.gender,
-    address: app.address,
-    skills: app.skills,
-    emergency_contact: app.emergency_contact,
-    church_status: app.church_status,
-    reason_for_joining: app.reason_for_joining,
-    preferred_departments: app.preferred_departments
-  });
-  if (error){ alert('Approval failed: ' + error.message); return; }
-  await supabaseClient.from('applications').update({status:'approved'}).eq('id', id);
-  alert('Approved. Member code: ' + code);
-  loadApplications();
-  loadMembers();
-}
-  setInterval(function(){
-  if (!currentMember) return;
-
-  allMembers.forEach(function(m){
-    const detail = document.getElementById('member-' + m.id);
-    if (!detail || document.getElementById('bday-' + m.id)) return;
-    const p = document.createElement('p');
-    p.id = 'bday-' + m.id;
-    p.innerHTML = '<strong>Birthday:</strong> ' + esc(birthdayText(m));
-    detail.insertBefore(p, detail.firstChild);
-  });
-
-  const myCard = document.getElementById('my-details-card');
-  if (myCard && !document.getElementById('my-bday')){
-    const p = document.createElement('p');
-    p.id = 'my-bday';
-    p.style.cssText = 'font-size:14px;line-height:1.8;color:#dbe4f3;margin-top:12px';
-    p.innerHTML = '<strong>Birthday:</strong> ' + esc(birthdayText(currentMember));
-    myCard.appendChild(p);
-  }
-}, 1200);
-  const ALL_POSITIONS = ['MD','GS','FA','PFC','ESM','SAC','UPC','MCD','MCO','DO','MWO','VT'];
-let pendingApps = {};
-
-async function loadPendingPositions(){
-  const { data } = await supabaseClient.from('applications')
-    .select('id,is_current_member,positions').eq('status','pending');
-  pendingApps = {};
-  (data || []).forEach(function(a){ pendingApps[a.id] = a; });
-}
-loadPendingPositions();
-setInterval(loadPendingPositions, 15000);
-
-setInterval(function(){
-  document.querySelectorAll('select[id^="dept-"]').forEach(function(sel){
-    const id = sel.id.replace('dept-','');
-    if (document.getElementById('pos-' + id)) return;
-    const app = pendingApps[id];
-    if (!app) return;
-    const box = document.createElement('div');
-    box.id = 'pos-' + id;
-    box.style.cssText = 'margin:12px 0;font-size:14px;line-height:1.9';
-    if (!app.is_current_member){
-      box.innerHTML = '<strong>Current member:</strong> No';
-    } else {
-      const declared = app.positions || [];
-      box.innerHTML = '<strong>Current member:</strong> Yes<br>' +
-        '<strong>Confirm position(s):</strong><br>' +
-        ALL_POSITIONS.map(function(p){
-          const checked = declared.includes(p) ? ' checked' : '';
-          return '<label style="display:inline-block;margin-right:14px">' +
-            '<input type="checkbox" class="pos-check-' + id + '" value="' + p + '"' +
-            checked + ' style="width:auto;margin-right:5px">' + p + '</label>';
-        }).join('');
-    }
-    sel.parentNode.insertBefore(box, sel);
-  });
-}, 1200);
-
-function confirmedPositions(id){
-  return Array.from(document.querySelectorAll('.pos-check-' + id + ':checked'))
-    .map(function(c){ return c.value; });
-}
-  async function approveApplication(id){
-  const dept = document.getElementById('dept-' + id).value;
-  const cls = document.getElementById('class-' + id).value;
-  const positions = confirmedPositions(id);
+  const positions = checkedValues('pos-check-' + id);
   const { data: app } = await supabaseClient.from('applications').select('*').eq('id', id).single();
   if (!app || !app.auth_user_id){ alert('This applicant has no account. Ask them to register again.'); return; }
   const d = app.date_joined.replaceAll('-','').slice(2);
@@ -714,143 +625,73 @@ function confirmedPositions(id){
   alert('Approved. Member code: ' + code);
   loadApplications();
   loadMembers();
+}
+
+async function rejectApplication(id){
+  if (!confirm('Reject this application?')) return;
+  await supabaseClient.from('applications').update({status:'rejected'}).eq('id', id);
+  loadApplications();
+}
+
+document.getElementById('login-form').addEventListener('submit', async function(event){
+  event.preventDefault();
+  const button = document.getElementById('login-button');
+  const message = document.getElementById('login-message');
+  const code = document.getElementById('member-code').value.trim().toUpperCase();
+  const password = document.getElementById('password').value;
+  button.disabled = true; button.textContent = 'Signing In...'; message.textContent = '';
+  const { data: lookup } = await supabaseClient.rpc('get_email_for_member_code', {code: code});
+  if (!lookup){
+    message.textContent = 'Member code not found.'; message.className = 'message error';
+    button.disabled = false; button.textContent = 'Sign In'; return;
   }
-  (function(){
-  const style = document.createElement('style');
-  style.textContent =
-    '.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}' +
-    '.menu-card{background:#16233f;border:1px solid #26365c;border-radius:14px;' +
-    'padding:20px 14px;text-align:center;cursor:pointer;color:#fff;' +
-    'font-weight:700;font-size:15px}' +
-    '.menu-card:active{background:#1e2f52}' +
-    '.menu-card span{display:block;font-size:26px;margin-bottom:8px}' +
-    '.panel{display:none;background:#111c33;border:1px solid #26365c;' +
-    'border-radius:14px;padding:18px;margin:16px 0;color:#dbe4f3;line-height:1.7}' +
-    '.panel h2{color:#fff;margin-bottom:10px;font-size:19px}';
-  document.head.appendChild(style);
+  const { data, error } = await supabaseClient.auth.signInWithPassword({email: lookup, password: password});
+  if (error){
+    message.textContent = 'Incorrect password.'; message.className = 'message error';
+    button.disabled = false; button.textContent = 'Sign In'; return;
+  }
+  const { data: member } = await supabaseClient.from('members')
+    .select('*').eq('auth_user_id', data.user.id).single();
+  if (!member){
+    message.textContent = 'Account not approved yet.'; message.className = 'message error';
+    button.disabled = false; button.textContent = 'Sign In'; return;
+  }
+  showDashboard(member);
+});
 
-  const cards = [
-    ['financials','💰','Financials'],
-    ['announcements','📢','Announcements'],
-    ['attendance','✅','Attendance'],
-    ['events','📅','Events'],
-    ['constitution','📜','The Constitution'],
-    ['minutes','📝','Meeting Minutes'],
-    ['chat','💬','Chat'],
-    ['directory','👥','Members Directory']
-  ];
+document.getElementById('avatar-button').addEventListener('click', async function(){
+  const file = document.getElementById('avatar-file').files[0];
+  const msg = document.getElementById('avatar-message');
+  if (!file){ msg.textContent = 'Choose a picture first.'; msg.className = 'message error'; return; }
+  msg.textContent = 'Uploading...'; msg.className = 'message';
+  const path = currentMember.id + '-' + Date.now() + '.' + file.name.split('.').pop();
+  const { error: uploadError } = await supabaseClient.storage
+    .from('avatars').upload(path, file, {upsert:true});
+  if (uploadError){ msg.textContent = 'Upload failed: ' + uploadError.message; msg.className = 'message error'; return; }
+  const { data } = supabaseClient.storage.from('avatars').getPublicUrl(path);
+  const { error } = await supabaseClient.from('members')
+    .update({avatar_url: data.publicUrl}).eq('id', currentMember.id);
+  if (error){ msg.textContent = 'Save failed: ' + error.message; msg.className = 'message error'; return; }
+  const img = document.getElementById('avatar');
+  img.src = data.publicUrl;
+  img.classList.remove('hidden');
+  msg.textContent = 'Profile picture saved.'; msg.className = 'message success';
+  if (isLeader()) loadMembers();
+});
 
-  const wrap = document.createElement('div');
-  wrap.id = 'menu-wrap';
-  wrap.innerHTML =
-    '<div class="menu-grid">' + cards.map(function(c){
-      return '<div class="menu-card" onclick="showPanel(\'' + c[0] + '\')">' +
-        '<span>' + c[1] + '</span>' + c[2] + '</div>';
-    }).join('') + '</div>' +
-    cards.filter(function(c){ return c[0] !== 'directory'; }).map(function(c){
-      return '<div class="panel" id="panel-' + c[0] + '">' +
-        '<h2>' + c[1] + ' ' + c[2] + '</h2>' +
-        '<div id="panel-body-' + c[0] + '">Coming soon.</div></div>';
-    }).join('');
+document.getElementById('logout-button').addEventListener('click', async function(){
+  await supabaseClient.auth.signOut();
+  location.reload();
+});
 
-  const main = document.querySelector('main') || document.body;
-  main.insertBefore(wrap, ma.firstChild);
+(async function(){
+  const { data } = await supabaseClient.auth.getSession();
+  if (data.session){
+    const { data: member } = await supabaseClient.from('members')
+      .select('*').eq('auth_user_id', data.session.user.id).single();
+    if (member) showDashboard(member);
+  }
 })();
-
-function showPanel(name){
-  document.querySelectorAll('.panel').forEach(function(p){ p.style.display = 'none'; });
-  if (name === 'directory'){
-    const el = document.getElementById('members');
-    if (el) el.scrollIntoView({behavior:'smooth'});
-    return;
-  }
-  const panel = document.getElementById('panel-' + name);
-  if (panel){
-    panel.style.display = 'block';
-    panel.scrollIntoView({behavior:'smooth'});
-  }
-}
-  setInterval(function(){
-  const wrap = document.getElementById('menu-wrap');
-  if (wrap) wrap.style.display = currentMember ? 'block' : 'none';
-}, 500);
-  function canPostContent(category){
-  if (!currentMember) return false;
-  const pos = currentMember.positions || [];
-  if (currentMember.role === 'md' || pos.includes('MD')) return true;
-  if (pos.includes('GS') && category !== 'constitution') return true;
-  return false;
-}
-
-async function renderContent(category){
-  const body = document.getElementById('panel-body-' + category);
-  if (!body || !currentMember) return;
-  const { data } = await supabaseClient.from('content')
-    .select('*').eq('category', category)
-    .order('created_at', {ascending:false});
-  let html = '';
-  if (canPostContent(category)){
-    html += '<input id="new-title-' + category + '" placeholder="Title" ' +
-      'style="width:100%;padding:11px;margin-bottom:8px;border-radius:8px;border:1px solid #33477a;background:#0d1730;color:#fff">';
-    if (category === 'events'){
-      html += '<input type="date" id="new-date-events" ' +
-        'style="width:100%;padding:11px;margin-bottom:8px;border-radius:8px;border:1px solid #33477a;background:#0d1730;color:#fff">';
-    }
-    html += '<textarea id="new-body-' + category + '" rows="5" placeholder="Write here..." ' +
-      'style="width:100%;padding:11px;margin-bottom:8px;border-radius:8px;border:1px solid #33477a;background:#0d1730;color:#fff"></textarea>' +
-      '<button onclick="postContent(\'' + category + '\')" ' +
-      'style="background:#c9a227;color:#111;border:0;padding:11px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin-bottom:16px">Post</button>';
-  }
-  if (!data || !data.length){
-    html += '<p>Nothing here yet.</p>';
-  } else {
-    html += data.map(function(item){
-      const date = item.event_date
-        ? new Date(item.event_date + 'T00:00:00').toLocaleDateString('en-GB',
-            {weekday:'long', day:'numeric', month:'long', year:'numeric'})
-        : new Date(item.created_at).toLocaleDateString('en-GB',
-            {day:'numeric', month:'long', year:'numeric'});
-      const del = canPostContent(category)
-        ? ' <button onclick="deleteContent(\'' + item.id + '\',\'' + category + '\')" ' +
-          'style="background:none;border:0;color:#ff8a8a;cursor:pointer;font-size:13px">Delete</button>'
-        : '';
-      return '<div style="border-top:1px solid #26365c;padding:14px 0">' +
-        '<strong style="color:#fff;font-size:16px">' + esc(item.title) + '</strong>' + del +
-        '<div style="font-size:12px;color:#8fa3c8;margin:4px 0 8px">' + date +
-        (item.posted_by ? ' | ' + esc(item.posted_by) : '') + '</div>' +
-        '<div style="white-space:pre-wrap">' + esc(item.body) + '</div></div>';
-    }).join('');
-  }
-  body.innerHTML = html;
-}
-
-async function postContent(category){
-  const title = document.getElementById('new-title-' + category).value.trim();
-  const text = document.getElementById('new-body-' + category).value.trim();
-  if (!title || !text){ alert('Enter a title and the content.'); return; }
-  const row = { category: category, title: title, body: text,
-    posted_by: currentMember.full_name };
-  if (category === 'events'){
-    row.event_date = document.getElementById('new-date-events').value || null;
-  }
-  const { error } = await supabaseClient.from('content').insert(row);
-  if (error){ alert('Failed: ' + error.message); return; }
-  renderContent(category);
-}
-
-async function deleteContent(id, category){
-  if (!confirm('Delete this?')) return;
-  await supabaseClient.from('content').delete().eq('id', id);
-  renderContent(category);
-}
-
-const oldShowPanel = showPanel;
-showPanel = function(name){
-  oldShowPanel(name);
-  if (['announcements','events','constitution','minutes'].includes(name)){
-    renderContent(name);
-  }
-};
 </script>
 </body>
-</html>
+</html> 
