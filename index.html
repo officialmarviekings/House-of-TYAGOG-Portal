@@ -1197,7 +1197,7 @@ async function renderChat(){
   (members || []).forEach(function(m){ chatMembers[m.id] = m; });
 
   const others = (members || []).filter(function(m){
-    return m.id !== currentMember.id && m.chat_username;
+        return m.id !== currentMember.id;
   });
 
   body.innerHTML =
@@ -1213,7 +1213,7 @@ async function renderChat(){
         : '<div class="member-initial">' + esc(m.full_name.charAt(0)) + '</div>';
       return '<div onclick="openChat(\'' + m.id + '\')" ' +
         'style="text-align:center;cursor:pointer;min-width:70px">' + pic +
-        '<div style="font-size:12px;margin-top:5px">@' + esc(m.chat_username) + '</div></div>';
+              '<div style="font-size:12px;margin-top:5px">@' + esc(m.chat_username || m.full_name) + '</div></div>';
     }).join('') + '</div>' +
     '<h3 id="chat-title" style="color:#fff;margin:8px 0"></h3>' +
     '<div id="chat-messages" style="max-height:420px;overflow-y:auto;padding:6px 2px"></div>' +
