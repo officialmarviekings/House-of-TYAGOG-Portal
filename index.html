@@ -52,91 +52,90 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
 .checks{font-size:14px;line-height:2}
 .checks label{display:inline-block;margin:0 14px 0 0;font-weight:400}
 .checks input{width:auto;margin-right:5px}
+.pending{color:#EBD58A;font-weight:700;margin-top:6px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="eyebrow">House of TYAGOG</p>
-  <h1>Member Portal</h1>
-  <p class="tagline">There is room to grow.</p>
+<p class="eyebrow">House of TYAGOG</p>
+<h1>Member Portal</h1>
+<p class="tagline">There is room to grow.</p>
 
-  <div class="card" id="login-card">
-    <form id="login-form">
-      <label for="member-code">Member Code</label>
-      <input id="member-code" required placeholder="HOT-SIN-REG-260101001" autocapitalize="characters">
-      <label for="password">Password</label>
-      <input id="password" type="password" required autocomplete="current-password">
-      <button type="submit" id="login-button">Sign In</button>
-      <p class="message" id="login-message"></p>
-    </form>
-    <a class="link" href="register.html">New here? Create Account</a>
-  </div>
-
-  <div id="dashboard" class="hidden">
-    <div class="card">
-      <h2 id="welcome"></h2>
-      <p class="message" id="member-info" style="text-align:left"></p>
-      <button id="logout-button" type="button">Sign Out</button>
-    </div>
-
-    <div class="menu-grid" id="menu-grid"></div>
-    <div id="panels"></div>
-
-    <div id="my-warnings"></div>
-
-    <div class="card">
-      <h2>My Profile</h2>
-      <img id="avatar" class="hidden" alt="Profile picture">
-      <label for="avatar-file">Profile Picture</label>
-      <input id="avatar-file" type="file" accept="image/*">
-      <button id="avatar-button" type="button">Upload Picture</button>
-      <p class="message" id="avatar-message"></p>
-    </div>
-
-    <div class="card" id="my-details-card">
-      <h2>My Details</h2>
-      <div class="app"><p id="my-details"></p></div>
-    </div>
-
-    <div class="card hidden" id="birthdays-card">
-      <h2>Upcoming Birthdays</h2>
-      <div id="birthdays"></div>
-    </div>
-
-    <div class="card hidden" id="members-card">
-      <h2>Member Directory</h2>
-      <label for="member-search">Search</label>
-      <input id="member-search" placeholder="Name, code, or phone" oninput="renderMembers()">
-      <div class="row">
-        <div>
-          <label for="filter-dept">Department</label>
-          <select id="filter-dept" onchange="renderMembers()">
-            <option value="">All</option><option>SIN</option><option>DRA</option>
-            <option>KEY</option><option>DRM</option><option>CON</option>
-          </select>
-        </div>
-        <div>
-          <label for="filter-class">Classification</label>
-          <select id="filter-class" onchange="renderMembers()">
-            <option value="">All</option>
-            <option value="REG">Regular</option>
-            <option value="PRO">Probation</option>
-            <option value="EXE">Executive</option>
-          </select>
-        </div>
-      </div>
-      <div id="members"></div>
-      <p class="message" id="members-message"></p>
-    </div>
-
-    <div class="card hidden" id="applications-card">
-      <h2>Pending Applications</h2>
-      <div id="applications"></div>
-      <p class="message" id="applications-message"></p>
-    </div>
-  </div>
+<div class="card" id="login-card">
+<form id="login-form">
+<label for="member-code">Member Code</label>
+<input id="member-code" required placeholder="HOT-SIN-REG-260101001" autocapitalize="characters">
+<label for="password">Password</label>
+<input id="password" type="password" required autocomplete="current-password">
+<button type="submit" id="login-button">Sign In</button>
+<p class="message" id="login-message"></p>
+</form>
+<a class="link" href="register.html">New here? Create Account</a>
 </div>
 
+<div id="dashboard" class="hidden">
+<div class="card">
+<h2 id="welcome"></h2>
+<p class="message" id="member-info" style="text-align:left"></p>
+<button id="logout-button" type="button">Sign Out</button>
+</div>
+
+<div class="menu-grid" id="menu-grid"></div>
+<div id="panels"></div>
+<div id="my-warnings"></div>
+
+<div class="card">
+<h2>My Profile</h2>
+<img id="avatar" class="hidden" alt="Profile picture">
+<label for="avatar-file">Profile Picture</label>
+<input id="avatar-file" type="file" accept="image/*">
+<button id="avatar-button" type="button">Upload Picture</button>
+<p class="message" id="avatar-message"></p>
+</div>
+
+<div class="card">
+<h2>My Details</h2>
+<div class="app"><p id="my-details"></p></div>
+</div>
+
+<div class="card hidden" id="birthdays-card">
+<h2>Upcoming Birthdays</h2>
+<div id="birthdays"></div>
+</div>
+
+<div class="card hidden" id="members-card">
+<h2>Member Directory</h2>
+<label for="member-search">Search</label>
+<input id="member-search" placeholder="Name, code, or phone" oninput="renderMembers()">
+<div class="row">
+<div>
+<label for="filter-dept">Department</label>
+<select id="filter-dept" onchange="renderMembers()">
+<option value="">All</option><option>SIN</option><option>DRA</option>
+<option>KEY</option><option>DRM</option><option>CON</option>
+</select>
+</div>
+<div>
+<label for="filter-class">Classification</label>
+<select id="filter-class" onchange="renderMembers()">
+<option value="">All</option>
+<option value="REG">Regular</option>
+<option value="PRO">Probation</option>
+<option value="EXE">Executive</option>
+</select>
+</div>
+</div>
+<div id="members"></div>
+<p class="message" id="members-message"></p>
+</div>
+
+<div class="card hidden" id="applications-card">
+<h2>Pending Applications</h2>
+<div id="applications"></div>
+<p class="message" id="applications-message"></p>
+</div>
+</div>
+</div>
 <script>
 const supabaseClient = window.supabase.createClient(
   'https://axxoadsuldobribnjupc.supabase.co',
@@ -167,6 +166,9 @@ function isLeader(){
 }
 function hasPosition(p){
   return currentMember && (currentMember.positions || []).includes(p);
+}
+function isMD(){
+  return currentMember && (currentMember.role === 'md' || hasPosition('MD'));
 }
 function birthdayText(m){
   const months = ['January','February','March','April','May','June',
@@ -202,6 +204,7 @@ function buildMenu(){
         '<h2>' + c[1] + ' ' + c[2] + '</h2>' +
         '<div id="panel-body-' + c[0] + '">Coming soon.</div></div>';
     }).join('');
+  buildBloggerPanel();
 }
 
 function showPanel(name){
@@ -223,6 +226,9 @@ function showPanel(name){
   if (['announcements','events','constitution','minutes'].includes(name)){
     renderContent(name);
   }
+  if (name === 'financials') renderFinancials();
+  if (name === 'attendance') renderAttendance();
+  if (name === 'chat') renderChat();
 }
 
 async function showDashboard(member){
@@ -295,10 +301,14 @@ async function loadMyWarnings(){
     }).join('') + '</div>';
 }
 
-function canPostContent(category){
+/* Content rights: GS = minutes, constitution, announcements.
+   PFC = events. Officers submit, MD approves. */
+function canEditCategory(category){
   if (!currentMember) return false;
-  if (currentMember.role === 'md' || hasPosition('MD')) return true;
-  if (hasPosition('GS') && category !== 'constitution') return true;
+  if (isMD()) return true;
+  if (hasPosition('GS') &&
+      ['minutes','constitution','announcements'].includes(category)) return true;
+  if (hasPosition('PFC') && category === 'events') return true;
   return false;
 }
 
@@ -308,60 +318,140 @@ async function renderContent(category){
   const { data } = await supabaseClient.from('content')
     .select('*').eq('category', category)
     .order('created_at', {ascending:false});
+  const visible = (data || []).filter(function(item){
+    return item.status === 'approved' ||
+      (item.status === 'pending' &&
+        (isMD() || item.created_by_id === currentMember.id));
+  });
   let html = '';
-  if (canPostContent(category)){
+  if (canEditCategory(category)){
     html += '<label>Title</label><input id="new-title-' + category + '" placeholder="Title">';
     if (category === 'events'){
       html += '<label>Event Date</label><input type="date" id="new-date-events">';
     }
     html += '<label>Content</label>' +
       '<textarea id="new-body-' + category + '" rows="5" placeholder="Write here..."></textarea>' +
-      '<button onclick="postContent(\'' + category + '\')">Post</button>';
+      '<button onclick="postContent(\'' + category + '\')">' +
+      (isMD() ? 'Post' : 'Submit for MD Approval') + '</button>';
   }
-  if (!data || !data.length){
+  if (!visible.length){
     html += '<p style="margin-top:14px">Nothing here yet.</p>';
   } else {
-    html += data.map(function(item){
+    html += visible.map(function(item){
       const date = item.event_date
         ? new Date(item.event_date + 'T00:00:00').toLocaleDateString('en-GB',
             {weekday:'long', day:'numeric', month:'long', year:'numeric'})
         : new Date(item.created_at).toLocaleDateString('en-GB',
             {day:'numeric', month:'long', year:'numeric'});
-      const del = canPostContent(category)
-        ? ' <a href="#" onclick="deleteContent(\'' + item.id + '\',\'' + category +
-          '\');return false" style="color:#ff8a8a;font-size:13px">Delete</a>'
-        : '';
+      let actions = '';
+      if (item.status === 'pending'){
+        actions += '<div class="pending">⏳ Pending MD approval' +
+          (item.replaces_id ? ' (edit of an approved record)' : '') + '</div>';
+        if (isMD()){
+          actions += '<button class="save" onclick="approveContent(\'' + item.id +
+            '\',\'' + category + '\')">Approve</button>' +
+            '<button class="reject" onclick="rejectContent(\'' + item.id +
+            '\',\'' + category + '\')">Reject</button>';
+        }
+      } else if (canEditCategory(category)){
+        actions += '<button onclick="editContent(\'' + item.id + '\',\'' +
+          category + '\')">Edit</button>';
+        if (isMD()){
+          actions += '<button class="reject" onclick="deleteContent(\'' + item.id +
+            '\',\'' + category + '\')">Delete</button>';
+        }
+      }
       return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:14px 0">' +
-        '<strong style="color:#fff;font-size:16px">' + esc(item.title) + '</strong>' + del +
+        '<strong style="color:#fff;font-size:16px">' + esc(item.title) + '</strong>' +
         '<div style="font-size:12px;color:#8fa3c8;margin:4px 0 8px">' + date +
         (item.posted_by ? ' | ' + esc(item.posted_by) : '') + '</div>' +
-        '<div style="white-space:pre-wrap">' + esc(item.body) + '</div></div>';
+        (item.image_url ? '<img src="' + item.image_url +
+          '" style="width:100%;border-radius:14px;margin:10px 0;display:block">' : '') +
+        '<div style="white-space:pre-wrap">' + esc(item.body) + '</div>' +
+        actions + '</div>';
     }).join('');
   }
   body.innerHTML = html;
 }
 
 async function postContent(category){
+  if (!canEditCategory(category)){ alert('You do not have rights here.'); return; }
   const title = document.getElementById('new-title-' + category).value.trim();
   const text = document.getElementById('new-body-' + category).value.trim();
   if (!title || !text){ alert('Enter a title and the content.'); return; }
   const row = { category: category, title: title, body: text,
-    posted_by: currentMember.full_name };
+    posted_by: currentMember.full_name,
+    created_by_id: currentMember.id,
+    status: isMD() ? 'approved' : 'pending' };
   if (category === 'events'){
     row.event_date = document.getElementById('new-date-events').value || null;
   }
   const { error } = await supabaseClient.from('content').insert(row);
   if (error){ alert('Failed: ' + error.message); return; }
+  alert(isMD() ? 'Posted.' : 'Submitted. It will appear once the MD approves.');
   renderContent(category);
 }
 
-async function deleteContent(id, category){
-  if (!confirm('Delete this?')) return;
+async function editContent(id, category){
+  const { data: item } = await supabaseClient.from('content')
+    .select('*').eq('id', id).single();
+  if (!item) return;
+  const title = prompt('Title', item.title);
+  if (title === null) return;
+  const text = prompt('Content', item.body);
+  if (text === null) return;
+  if (isMD()){
+    const { error } = await supabaseClient.from('content')
+      .update({title: title, body: text}).eq('id', id);
+    if (error){ alert('Failed: ' + error.message); return; }
+    alert('Saved.');
+  } else {
+    const { error } = await supabaseClient.from('content').insert({
+      category: category, title: title, body: text,
+      event_date: item.event_date, image_url: item.image_url,
+      posted_by: currentMember.full_name,
+      created_by_id: currentMember.id,
+      status: 'pending', replaces_id: id
+    });
+    if (error){ alert('Failed: ' + error.message); return; }
+    alert('Edit submitted. The current version stays until the MD approves.');
+  }
+  renderContent(category);
+}
+
+async function approveContent(id, category){
+  const { data: item } = await supabaseClient.from('content')
+    .select('*').eq('id', id).single();
+  if (!item) return;
+  if (item.replaces_id){
+    const { error } = await supabaseClient.from('content').update({
+      title: item.title, body: item.body,
+      event_date: item.event_date, image_url: item.image_url
+    }).eq('id', item.replaces_id);
+    if (error){ alert('Failed: ' + error.message); return; }
+    await supabaseClient.from('content').delete().eq('id', id);
+  } else {
+    const { error } = await supabaseClient.from('content')
+      .update({status:'approved'}).eq('id', id);
+    if (error){ alert('Failed: ' + error.message); return; }
+  }
+  alert('Approved and now public.');
+  renderContent(category);
+}
+
+async function rejectContent(id, category){
+  if (!confirm('Reject and delete this submission?')) return;
   await supabaseClient.from('content').delete().eq('id', id);
   renderContent(category);
 }
 
-function toggleMember(id){
+async function deleteContent(id, category){
+  if (!isMD()){ alert('Only the MD can delete.'); return; }
+  if (!confirm('Delete this?')) return;
+  await supabaseClient.from('content').delete().eq('id', id);
+  renderContent(category);
+}
+  function toggleMember(id){
   document.getElementById('member-' + id).classList.toggle('hidden');
 }
 
@@ -631,8 +721,853 @@ async function rejectApplication(id){
   if (!confirm('Reject this application?')) return;
   await supabaseClient.from('applications').update({status:'rejected'}).eq('id', id);
   loadApplications();
+                                       }
+  /* Blogger panel: MD, GS, PFC. Rights checked per category. */
+function canBlog(){
+  return currentMember && (isMD() || hasPosition('GS') || hasPosition('PFC'));
+}
+function buildBloggerPanel(){
+  if (!canBlog()) return;
+  const grid = document.getElementById('menu-grid');
+  const btn = document.createElement('button');
+  btn.id = 'blogger-button';
+  btn.textContent = '✍️ Blogger Panel';
+  btn.style.margin = '0 0 20px';
+  btn.onclick = function(){
+    const panel = document.getElementById('panel-blogger');
+    const open = panel.style.display === 'block';
+    document.querySelectorAll('.panel').forEach(function(p){ p.style.display = 'none'; });
+    if (!open){
+      panel.style.display = 'block';
+      panel.scrollIntoView({behavior:'smooth'});
+    }
+  };
+  grid.parentNode.insertBefore(btn, grid.nextSibling);
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.id = 'panel-blogger';
+  panel.innerHTML =
+    '<h2>✍️ Blogger Panel</h2>' +
+    '<label>Post to</label>' +
+    '<select id="blog-category">' +
+    '<option value="announcements">Announcements</option>' +
+    '<option value="events">Events</option>' +
+    '<option value="constitution">The Constitution</option>' +
+    '<option value="minutes">Meeting Minutes</option>' +
+    '</select>' +
+    '<label>Title</label><input id="blog-title" placeholder="Title">' +
+    '<label id="blog-date-label" style="display:none">Event Date</label>' +
+    '<input type="date" id="blog-date" style="display:none">' +
+    '<label>Content</label>' +
+    '<textarea id="blog-body" rows="8" placeholder="Type here..."></textarea>' +
+    '<label>Picture (optional)</label>' +
+    '<input type="file" id="blog-image" accept="image/*">' +
+    '<button id="blog-post-button" onclick="blogPost()">Post</button>' +
+    '<p class="message" id="blog-message"></p>';
+  btn.parentNode.insertBefore(panel, btn.nextSibling);
+  document.getElementById('blog-category').addEventListener('change', function(){
+    const isEvent = this.value === 'events';
+    document.getElementById('blog-date').style.display = isEvent ? 'block' : 'none';
+    document.getElementById('blog-date-label').style.display = isEvent ? 'block' : 'none';
+  });
 }
 
+async function blogPost(){
+  const category = document.getElementById('blog-category').value;
+  if (!canEditCategory(category)){
+    alert('You do not have rights to post there.');
+    return;
+  }
+  const title = document.getElementById('blog-title').value.trim();
+  const text = document.getElementById('blog-body').value.trim();
+  const file = document.getElementById('blog-image').files[0];
+  const msg = document.getElementById('blog-message');
+  const button = document.getElementById('blog-post-button');
+  if (!title || !text){ alert('Enter a title and the content.'); return; }
+  button.disabled = true;
+  msg.textContent = 'Posting...'; msg.className = 'message';
+  let imageUrl = null;
+  if (file){
+    const path = Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+    const { error: uploadError } = await supabaseClient.storage
+      .from('content-images').upload(path, file);
+    if (uploadError){
+      msg.textContent = 'Picture upload failed: ' + uploadError.message;
+      msg.className = 'message error';
+      button.disabled = false;
+      return;
+    }
+    imageUrl = supabaseClient.storage.from('content-images')
+      .getPublicUrl(path).data.publicUrl;
+  }
+  const row = { category: category, title: title, body: text,
+    image_url: imageUrl, posted_by: currentMember.full_name,
+    created_by_id: currentMember.id,
+    status: isMD() ? 'approved' : 'pending' };
+  if (category === 'events'){
+    row.event_date = document.getElementById('blog-date').value || null;
+  }
+  const { error } = await supabaseClient.from('content').insert(row);
+  button.disabled = false;
+  if (error){
+    msg.textContent = 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  msg.textContent = isMD() ? 'Posted.' : 'Submitted for MD approval.';
+  msg.className = 'message success';
+  document.getElementById('blog-title').value = '';
+  document.getElementById('blog-body').value = '';
+  document.getElementById('blog-image').value = '';
+}
+
+/* Financials: FA adds and edits, MD approves.
+   Pending debts are hidden from members. */
+function canManageMoney(){
+  return currentMember && (isMD() || hasPosition('FA'));
+}
+function money(n){
+  return '₦' + Number(n).toLocaleString('en-NG');
+}
+
+async function renderFinancials(){
+  const body = document.getElementById('panel-body-financials');
+  if (!body || !currentMember) return;
+  body.innerHTML = 'Loading...';
+  let html = '';
+
+  const { data: info } = await supabaseClient.from('content')
+    .select('*').eq('category', 'contributions')
+    .eq('status', 'approved')
+    .order('created_at', {ascending:false}).limit(1);
+  html += '<h3 style="color:#fff;margin-bottom:8px">How to Make Major Contributions</h3>';
+  if (info && info.length){
+    html += '<div style="white-space:pre-wrap;margin-bottom:14px">' +
+      esc(info[0].body) + '</div>';
+  } else {
+    html += '<p style="margin-bottom:14px">Contribution details coming soon.</p>';
+  }
+  if (canManageMoney()){
+    html += '<textarea id="contrib-info" rows="4" ' +
+      'placeholder="Bank, account number, account name, instructions...">' +
+      (info && info.length ? esc(info[0].body) : '') + '</textarea>' +
+      '<button onclick="saveContribInfo()">' +
+      (isMD() ? 'Save Contribution Details' : 'Submit for MD Approval') + '</button>';
+    const { data: pendingInfo } = await supabaseClient.from('content')
+      .select('*').eq('category','contributions').eq('status','pending')
+      .order('created_at', {ascending:false});
+    (pendingInfo || []).filter(function(i){
+      return isMD() || i.created_by_id === currentMember.id;
+    }).forEach(function(i){
+      html += '<div class="pending">⏳ Pending contribution details by ' +
+        esc(i.posted_by) + '</div><div style="white-space:pre-wrap">' +
+        esc(i.body) + '</div>';
+      if (isMD()){
+        html += '<button class="save" onclick="approveContent(\'' + i.id +
+          '\',\'contributions\');setTimeout(renderFinancials,800)">Approve</button>' +
+          '<button class="reject" onclick="rejectContent(\'' + i.id +
+          '\',\'contributions\');setTimeout(renderFinancials,800)">Reject</button>';
+      }
+    });
+  }
+
+  const { data: myDebts } = await supabaseClient.from('debts')
+    .select('*').eq('member_id', currentMember.id)
+    .eq('approval_status', 'approved')
+    .order('created_at', {ascending:false});
+  const unpaid = (myDebts || []).filter(function(d){ return d.status === 'unpaid'; });
+  const total = unpaid.reduce(function(s,d){ return s + Number(d.amount); }, 0);
+  html += '<h3 style="color:#fff;margin:22px 0 8px">My Debts</h3>';
+  html += unpaid.length
+    ? '<p style="color:#ff9aa2;font-weight:700">Total owed: ' + money(total) + '</p>'
+    : '<p style="color:#b7e332">You owe nothing. 🎉</p>';
+  html += (myDebts || []).map(function(d){
+    const date = new Date(d.created_at).toLocaleDateString('en-GB',
+      {day:'numeric', month:'long', year:'numeric'});
+    const color = d.status === 'unpaid' ? '#ff9aa2' : '#b7e332';
+    return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
+      '<strong style="color:#fff">' + esc(d.title) + '</strong> - ' + money(d.amount) +
+      '<div style="font-size:13px;color:' + color + '">' +
+      esc(d.status.toUpperCase()) + ' | ' + date +
+      (d.note ? ' | ' + esc(d.note) : '') + '</div></div>';
+  }).join('');
+
+  if (canManageMoney()){
+    const { data: members } = await supabaseClient.from('members')
+      .select('id,full_name,member_code').eq('status','active')
+      .order('full_name', {ascending:true});
+    const names = {};
+    (members || []).forEach(function(m){ names[m.id] = m.full_name; });
+
+    html += '<h3 style="color:#fff;margin:26px 0 8px">FA / MD: Add a Debt</h3>' +
+      '<label>Member</label><select id="debt-member">' +
+      (members || []).map(function(m){
+        return '<option value="' + m.id + '">' + esc(m.full_name) +
+          ' (' + esc(m.member_code) + ')</option>';
+      }).join('') + '</select>' +
+      '<label>Title</label><input id="debt-title" placeholder="e.g. Late fee, Uniform balance">' +
+      '<label>Amount (₦)</label><input id="debt-amount" type="number" min="1" placeholder="150">' +
+      '<label>Note (optional)</label><input id="debt-note" placeholder="Optional note">' +
+      '<button onclick="addDebt()">' +
+      (isMD() ? 'Add Debt' : 'Submit for MD Approval') + '</button>';
+
+    const { data: pending } = await supabaseClient.from('debts')
+      .select('*').eq('approval_status','pending')
+      .order('created_at', {ascending:false});
+    const mine = (pending || []).filter(function(d){
+      return isMD() || d.created_by_id === currentMember.id;
+    });
+    if (mine.length){
+      html += '<h3 style="color:#EBD58A;margin:26px 0 8px">' +
+        '⏳ Pending MD Approval (' + mine.length + ')</h3>';
+      html += mine.map(function(d){
+        return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
+          '<strong style="color:#fff">' + esc(names[d.member_id] || 'Member') +
+          '</strong><br>' + esc(d.title) + ' - ' + money(d.amount) +
+          (d.replaces_id ? '<br><span class="pending">Edit of an approved debt</span>' : '') +
+          (isMD()
+            ? '<button class="save" onclick="approveDebt(\'' + d.id + '\')">Approve</button>' +
+              '<button class="reject" onclick="rejectDebt(\'' + d.id + '\')">Reject</button>'
+            : '') + '</div>';
+      }).join('');
+    }
+
+    const { data: allDebts } = await supabaseClient.from('debts')
+      .select('*').eq('status','unpaid').eq('approval_status','approved')
+      .order('created_at', {ascending:false});
+    html += '<h3 style="color:#fff;margin:26px 0 8px">All Unpaid Debts (' +
+      (allDebts || []).length + ')</h3>';
+    html += (allDebts || []).length ? allDebts.map(function(d){
+      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
+        '<strong style="color:#fff">' + esc(names[d.member_id] || 'Member') + '</strong><br>' +
+        esc(d.title) + ' - ' + money(d.amount) +
+        '<button onclick="editDebt(\'' + d.id + '\')">Edit</button>' +
+        (isMD()
+          ? '<button class="save" onclick="markDebtPaid(\'' + d.id + '\')">Mark Paid</button>' +
+            '<button class="reject" onclick="deleteDebt(\'' + d.id + '\')">Remove</button>'
+          : '') + '</div>';
+    }).join('') : '<p>Nobody owes anything.</p>';
+  }
+
+  body.innerHTML = html;
+}
+
+async function saveContribInfo(){
+  const text = document.getElementById('contrib-info').value.trim();
+  if (!text){ alert('Type the contribution details first.'); return; }
+  const { data: info } = await supabaseClient.from('content')
+    .select('*').eq('category','contributions').eq('status','approved')
+    .order('created_at', {ascending:false}).limit(1);
+  const { error } = await supabaseClient.from('content').insert({
+    category: 'contributions', title: 'Contribution Details',
+    body: text, posted_by: currentMember.full_name,
+    created_by_id: currentMember.id,
+    status: isMD() ? 'approved' : 'pending',
+    replaces_id: (!isMD() && info && info.length) ? info[0].id : null
+  });
+  if (error){ alert('Failed: ' + error.message); return; }
+  alert(isMD() ? 'Saved.' : 'Submitted for MD approval.');
+  renderFinancials();
+}
+
+async function addDebt(){
+  const memberId = document.getElementById('debt-member').value;
+  const title = document.getElementById('debt-title').value.trim();
+  const amount = Number(document.getElementById('debt-amount').value);
+  const note = document.getElementById('debt-note').value.trim();
+  if (!title || !amount){ alert('Enter a title and amount.'); return; }
+  const { error } = await supabaseClient.from('debts').insert({
+    member_id: memberId, title: title, amount: amount,
+    note: note || null, created_by: currentMember.full_name,
+    created_by_id: currentMember.id,
+    approval_status: isMD() ? 'approved' : 'pending'
+  });
+  if (error){ alert('Failed: ' + error.message); return; }
+  alert(isMD() ? 'Debt added.' : 'Submitted for MD approval.');
+  renderFinancials();
+}
+
+async function editDebt(id){
+  const { data: d } = await supabaseClient.from('debts')
+    .select('*').eq('id', id).single();
+  if (!d) return;
+  const title = prompt('Title', d.title);
+  if (title === null) return;
+  const amount = Number(prompt('Amount (₦)', d.amount));
+  if (!amount) return;
+  const note = prompt('Note (optional)', d.note || '');
+  if (note === null) return;
+  if (isMD()){
+    const { error } = await supabaseClient.from('debts')
+      .update({title: title, amount: amount, note: note || null}).eq('id', id);
+    if (error){ alert('Failed: ' + error.message); return; }
+    alert('Saved.');
+  } else {
+    const { error } = await supabaseClient.from('debts').insert({
+      member_id: d.member_id, title: title, amount: amount,
+      note: note || null, status: 'unpaid',
+      created_by: currentMember.full_name,
+      created_by_id: currentMember.id,
+      approval_status: 'pending', replaces_id: id
+    });
+    if (error){ alert('Failed: ' + error.message); return; }
+    alert('Edit submitted for MD approval.');
+  }
+  renderFinancials();
+}
+
+async function approveDebt(id){
+  const { data: d } = await supabaseClient.from('debts')
+    .select('*').eq('id', id).single();
+  if (!d) return;
+  if (d.replaces_id){
+    const { error } = await supabaseClient.from('debts').update({
+      title: d.title, amount: d.amount, note: d.note
+    }).eq('id', d.replaces_id);
+    if (error){ alert('Failed: ' + error.message); return; }
+    await supabaseClient.from('debts').delete().eq('id', id);
+  } else {
+    const { error } = await supabaseClient.from('debts')
+      .update({approval_status:'approved'}).eq('id', id);
+    if (error){ alert('Failed: ' + error.message); return; }
+  }
+  alert('Approved. The member can now see it.');
+  renderFinancials();
+}
+
+async function rejectDebt(id){
+  if (!confirm('Reject and delete this submission?')) return;
+  await supabaseClient.from('debts').delete().eq('id', id);
+  renderFinancials();
+}
+
+async function markDebtPaid(id){
+  if (!isMD()){ alert('Only the MD can mark debts paid.'); return; }
+  if (!confirm('Mark this debt as paid?')) return;
+  const { error } = await supabaseClient.from('debts')
+    .update({status:'paid', paid_at:new Date().toISOString()}).eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  renderFinancials();
+}
+
+async function deleteDebt(id){
+  if (!isMD()){ alert('Only the MD can remove debts.'); return; }
+  if (!confirm('Remove this debt completely?')) return;
+  const { error } = await supabaseClient.from('debts').delete().eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  renderFinancials();
+      }
+  /* Attendance: GS marks for others, MD approves.
+   Self-marking is immediate. */
+const SCHEDULE = [
+  { key:'sun', day:0, title:'Sunday: Song Learning and Music Tutorials',
+    start:'17:30', end:'20:30', lateExe:'17:29', lateFloor:'17:32' },
+  { key:'mon', day:1, title:'Monday: Drama Rehearsals',
+    start:'20:00', end:'21:30', lateExe:'19:59', lateFloor:'20:02' },
+  { key:'wed', day:3, title:'Wednesday: Personal Development (Not Compulsory)',
+    start:'20:00', end:'21:00', lateExe:null, lateFloor:null },
+  { key:'thu', day:4, title:'Thursday: Song Arrangements',
+    start:'20:00', end:'21:30', lateExe:'19:59', lateFloor:'20:02' },
+  { key:'sat-drama', day:6, title:'Saturday: Drama Rehearsals',
+    start:'19:00', end:'20:30', lateExe:'19:02', lateFloor:'19:02' },
+  { key:'sat-choir', day:6, title:'Saturday: Choir Rehearsals and Sunday Plan',
+    start:'20:30', end:'21:30', lateExe:'20:32', lateFloor:'20:32' }
+];
+const YEAR_START = new Date(2027, 0, 10);
+
+function isThirdFriday(date){
+  return date.getDay() === 5 && date.getDate() >= 15 && date.getDate() <= 21;
+}
+function sessionsOn(date){
+  const list = SCHEDULE.filter(function(s){ return s.day === date.getDay(); })
+    .map(function(s){ return Object.assign({}, s); });
+  if (isThirdFriday(date)){
+    list.push({ key:'fri-fellowship',
+      title:'Third Friday: Compulsory Fellowship Meeting',
+      start:'22:30', end:'26:00', lateExe:'22:25', lateFloor:'22:35' });
+  }
+  return list;
+}
+function dateKey(date){
+  return date.getFullYear() + '-' +
+    String(date.getMonth() + 1).padStart(2,'0') + '-' +
+    String(date.getDate()).padStart(2,'0');
+}
+function timeOn(date, hhmm){
+  const parts = hhmm.split(':');
+  const d = new Date(date);
+  d.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
+  return d;
+}
+function fmtTime(hhmm){
+  const parts = hhmm.split(':');
+  let h = Number(parts[0]) % 24;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return h + ':' + parts[1] + ' ' + suffix;
+}
+function canMarkOthers(){
+  return currentMember && (isMD() || hasPosition('GS'));
+}
+
+async function renderAttendance(){
+  const body = document.getElementById('panel-body-attendance');
+  if (!body || !currentMember) return;
+  const now = new Date();
+  const today = new Date(now); today.setHours(0,0,0,0);
+  let html = '<p>Today: <strong style="color:#fff">' +
+    now.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) +
+    '</strong><br>Current time: <strong style="color:#fff">' +
+    now.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit'}) + '</strong></p>';
+
+  if (today < YEAR_START){
+    html += '<p style="margin-top:12px">Meetings for the year begin Sunday, 10 January 2027.</p>';
+  }
+
+  const { data: mine } = await supabaseClient.from('attendance')
+    .select('*').eq('member_id', currentMember.id)
+    .order('session_date', {ascending:false}).limit(30);
+  const markedKeys = {};
+  (mine || []).forEach(function(a){ markedKeys[a.session_key] = a; });
+
+  const todays = today >= YEAR_START ? sessionsOn(today) : [];
+  html += '<h3 style="color:#fff;margin:20px 0 8px">Today\'s Meeting(s)</h3>';
+  if (!todays.length){
+    html += '<p>No meeting today.</p>';
+  } else {
+    html += todays.map(function(s){
+      const key = dateKey(today) + '-' + s.key;
+      const opens = new Date(timeOn(today, s.start).getTime() - 60 * 60000);
+      const closes = timeOn(today, s.end);
+      const marked = markedKeys[key];
+      let action;
+      if (marked){
+        action = '<p style="color:#b7e332;font-weight:700">✅ Marked present' +
+          (marked.is_late ? ' (Late)' : '') +
+          (marked.approval_status === 'pending' ? ' - pending MD approval' : '') + '</p>';
+      } else if (now < opens){
+        action = '<p>Marking opens at ' + fmtTime(
+          String(opens.getHours()).padStart(2,'0') + ':' +
+          String(opens.getMinutes()).padStart(2,'0')) + '.</p>';
+      } else if (now > closes){
+        action = '<p style="color:#ff9aa2">Marking closed for this meeting.</p>';
+      } else {
+        action = '<button onclick="markAttendance(\'' + s.key + '\')">Mark My Attendance</button>';
+      }
+      const lateInfo = s.lateExe
+        ? 'Late after ' + fmtTime(currentMember.classification === 'EXE' ? s.lateExe : s.lateFloor) + ' for you'
+        : 'No late fee';
+      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:14px 0">' +
+        '<strong style="color:#fff">' + esc(s.title) + '</strong><br>' +
+        fmtTime(s.start) + ' to ' + fmtTime(s.end) + ' | ' + lateInfo + action + '</div>';
+    }).join('');
+  }
+
+  html += '<h3 style="color:#fff;margin:24px 0 8px">Upcoming Meetings</h3>';
+  let upcoming = '';
+  let shown = 0;
+  for (let i = 1; i <= 60 && shown < 12; i++){
+    const d = new Date(today.getTime() + i * 86400000);
+    if (d < YEAR_START) continue;
+    sessionsOn(d).forEach(function(s){
+      if (shown >= 12) return;
+      upcoming += '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)">' +
+        d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}) +
+        ' | ' + esc(s.title) + '<br>' + fmtTime(s.start) + ' to ' + fmtTime(s.end) + '</div>';
+      shown++;
+    });
+  }
+  html += upcoming || '<p>None.</p>';
+
+  if (canMarkOthers()){
+    const { data: members } = await supabaseClient.from('members')
+      .select('id,full_name,member_code,classification').eq('status','active')
+      .order('full_name', {ascending:true});
+    window.attendanceMembers = members || [];
+    html += '<h3 style="color:#fff;margin:26px 0 8px">GS / MD: Mark for a Member</h3>' +
+      '<label>Member</label><select id="att-member">' +
+      (members || []).map(function(m){
+        return '<option value="' + m.id + '">' + esc(m.full_name) +
+          ' (' + esc(m.member_code) + ')</option>';
+      }).join('') + '</select>' +
+      '<label>Today\'s Meeting</label><select id="att-session">' +
+      todays.map(function(s){
+        return '<option value="' + s.key + '">' + esc(s.title) + '</option>';
+      }).join('') + '</select>' +
+      '<label style="font-weight:400"><input type="checkbox" id="att-late" ' +
+      'style="width:auto;margin-right:8px">This member is late (adds late fee)</label>' +
+      '<button onclick="markForMember()">' +
+      (isMD() ? 'Mark Present' : 'Submit for MD Approval') + '</button>';
+
+    const { data: pending } = await supabaseClient.from('attendance')
+      .select('*').eq('approval_status','pending')
+      .order('created_at', {ascending:false});
+    const pendingMine = (pending || []).filter(function(a){
+      return isMD() || a.created_by_id === currentMember.id;
+    });
+    if (pendingMine.length){
+      const names = {};
+      (members || []).forEach(function(m){ names[m.id] = m.full_name; });
+      html += '<h3 style="color:#EBD58A;margin:26px 0 8px">' +
+        '⏳ Pending MD Approval (' + pendingMine.length + ')</h3>';
+      html += pendingMine.map(function(a){
+        return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
+          '<strong style="color:#fff">' + esc(names[a.member_id] || 'Member') +
+          '</strong><br>' + esc(a.session_date) + ' | ' + esc(a.title) +
+          (a.is_late ? ' | <span style="color:#ff9aa2">Late</span>' : ' | On time') +
+          (isMD()
+            ? '<button class="save" onclick="approveAttendance(\'' + a.id + '\')">Approve</button>' +
+              '<button class="reject" onclick="rejectAttendance(\'' + a.id + '\')">Reject</button>'
+            : '') + '</div>';
+      }).join('');
+    }
+  }
+
+  html += '<h3 style="color:#fff;margin:24px 0 8px">My Attendance History</h3>';
+  html += (mine && mine.length) ? mine.map(function(a){
+    return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)">' +
+      esc(a.session_date) + ' | ' + esc(a.title) +
+      (a.is_late ? ' | <span style="color:#ff9aa2">Late</span>' : ' | On time') +
+      (a.approval_status === 'pending' ? ' | <span class="pending">Pending</span>' : '') +
+      '</div>';
+  }).join('') : '<p>No attendance marked yet.</p>';
+
+  body.innerHTML = html;
+}
+
+async function saveAttendance(member, session, isLate, approvalStatus){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const key = dateKey(today) + '-' + session.key;
+  const { error } = await supabaseClient.from('attendance').insert({
+    member_id: member.id,
+    session_key: key,
+    title: session.title,
+    session_date: dateKey(today),
+    is_late: isLate,
+    marked_by: currentMember.full_name,
+    created_by_id: currentMember.id,
+    approval_status: approvalStatus
+  });
+  if (error) return error;
+  if (isLate && approvalStatus === 'approved'){
+    const fee = member.classification === 'EXE' ? 250 : 150;
+    await supabaseClient.from('debts').insert({
+      member_id: member.id,
+      title: 'Late fee: ' + session.title,
+      amount: fee,
+      note: dateKey(today),
+      created_by: 'Attendance System',
+      approval_status: 'approved'
+    });
+  }
+  return null;
+}
+
+async function markAttendance(sessionKey){
+  const now = new Date();
+  const today = new Date(now); today.setHours(0,0,0,0);
+  const session = sessionsOn(today).find(function(s){ return s.key === sessionKey; });
+  if (!session) return;
+  let isLate = false;
+  if (session.lateExe){
+    const lateTime = currentMember.classification === 'EXE'
+      ? session.lateExe : session.lateFloor;
+    isLate = now > timeOn(today, lateTime);
+  }
+  if (!confirm('Mark attendance now, ' +
+    now.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit'}) + '?' +
+    (isLate ? '\n\nYou are late. A late fee of ' +
+      (currentMember.classification === 'EXE' ? '₦250' : '₦150') + ' will be added.' : ''))) return;
+  const error = await saveAttendance(currentMember, session, isLate, 'approved');
+  if (error){
+    alert(error.message.includes('duplicate')
+      ? 'You have already marked attendance for this meeting.'
+      : 'Failed: ' + error.message);
+    return;
+  }
+  alert(isLate ? 'Marked present. You were late, late fee added to Financials.'
+               : 'Marked present. On time. ✅');
+  renderAttendance();
+}
+
+async function markForMember(){
+  const memberId = document.getElementById('att-member').value;
+  const sessionKey = document.getElementById('att-session').value;
+  const isLate = document.getElementById('att-late').checked;
+  const member = (window.attendanceMembers || [])
+    .find(function(m){ return m.id === memberId; });
+  const today = new Date(); today.setHours(0,0,0,0);
+  const session = sessionsOn(today).find(function(s){ return s.key === sessionKey; });
+  if (!member || !session){ alert('Select a member and a meeting.'); return; }
+  const error = await saveAttendance(member, session, isLate,
+    isMD() ? 'approved' : 'pending');
+  if (error){
+    alert(error.message.includes('duplicate')
+      ? 'Already marked for this meeting.'
+      : 'Failed: ' + error.message);
+    return;
+  }
+  alert(isMD()
+    ? 'Marked present for ' + member.full_name + (isLate ? ' (late, fee added).' : '.')
+    : 'Submitted for MD approval. Late fee applies only after approval.');
+  renderAttendance();
+}
+
+async function approveAttendance(id){
+  const { data: a } = await supabaseClient.from('attendance')
+    .select('*').eq('id', id).single();
+  if (!a) return;
+  const { error } = await supabaseClient.from('attendance')
+    .update({approval_status:'approved'}).eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  if (a.is_late){
+    const { data: member } = await supabaseClient.from('members')
+      .select('classification').eq('id', a.member_id).single();
+    await supabaseClient.from('debts').insert({
+      member_id: a.member_id,
+      title: 'Late fee: ' + a.title,
+      amount: member && member.classification === 'EXE' ? 250 : 150,
+      note: a.session_date,
+      created_by: 'Attendance System',
+      approval_status: 'approved'
+    });
+  }
+  alert('Attendance approved.');
+  renderAttendance();
+}
+
+async function rejectAttendance(id){
+  if (!confirm('Reject and delete this attendance submission?')) return;
+  await supabaseClient.from('attendance').delete().eq('id', id);
+  renderAttendance();
+                      }
+  /* Chat */
+let chatWith = null;
+let chatMembers = {};
+let chatTimer = null;
+let voiceRecorder = null;
+let voiceChunks = [];
+
+async function renderChat(){
+  const body = document.getElementById('panel-body-chat');
+  if (!body || !currentMember) return;
+
+  if (!currentMember.chat_username){
+    body.innerHTML =
+      '<p>Choose your chat username. This is what members will see when you chat. ' +
+      'Your profile picture will be used.</p>' +
+      '<label>Username</label>' +
+      '<input id="chat-username" placeholder="e.g. marvie_kings" autocapitalize="none">' +
+      '<button onclick="saveChatUsername()">Save Username</button>' +
+      '<p class="message" id="chat-username-message"></p>';
+    return;
+  }
+
+  const { data: members } = await supabaseClient.from('members')
+    .select('id,full_name,chat_username,avatar_url,positions')
+    .eq('status','active').order('full_name', {ascending:true});
+  chatMembers = {};
+  (members || []).forEach(function(m){ chatMembers[m.id] = m; });
+  const others = (members || []).filter(function(m){
+    return m.id !== currentMember.id;
+  });
+
+  body.innerHTML =
+    '<p>Signed in to chat as <strong style="color:#fff">@' +
+    esc(currentMember.chat_username) + '</strong></p>' +
+    '<div style="display:flex;gap:8px;overflow-x:auto;padding:12px 0">' +
+    '<div onclick="openChat(null)" style="text-align:center;cursor:pointer;min-width:70px">' +
+    '<div class="member-initial" style="margin:auto">👥</div>' +
+    '<div style="font-size:12px;margin-top:5px">Community</div></div>' +
+    others.map(function(m){
+      const pic = m.avatar_url
+        ? '<img class="member-pic" src="' + m.avatar_url + '">'
+        : '<div class="member-initial">' + esc(m.full_name.charAt(0)) + '</div>';
+      return '<div onclick="openChat(\'' + m.id + '\')" ' +
+        'style="text-align:center;cursor:pointer;min-width:70px">' + pic +
+        '<div style="font-size:12px;margin-top:5px">@' +
+        esc(m.chat_username || m.full_name) + '</div></div>';
+    }).join('') + '</div>' +
+    '<h3 id="chat-title" style="color:#fff;margin:8px 0"></h3>' +
+    '<div id="chat-messages" style="max-height:420px;overflow-y:auto;padding:6px 2px"></div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px;align-items:center">' +
+    '<label for="chat-file" style="margin:0;font-size:24px;cursor:pointer">📎</label>' +
+    '<input type="file" id="chat-file" accept="image/*,audio/*,video/*" style="display:none" onchange="sendChatFile()">' +
+    '<button id="voice-button" onclick="toggleVoice()" ' +
+    'style="width:auto;margin:0;padding:13px 16px;border-radius:50%">🎤</button>' +
+    '<input id="chat-input" placeholder="Type a message..." style="flex:1" ' +
+    'onkeydown="if(event.key===\'Enter\')sendChat()">' +
+    '<button onclick="sendChat()" style="width:auto;margin:0;padding:13px 20px">Send</button>' +
+    '</div>' +
+    '<p class="message" id="chat-message"></p>';
+
+  openChat(chatWith);
+  clearInterval(chatTimer);
+  chatTimer = setInterval(loadChatMessages, 4000);
+}
+
+async function saveChatUsername(){
+  const username = document.getElementById('chat-username').value.trim()
+    .toLowerCase().replace(/[^a-z0-9_]/g, '');
+  const msg = document.getElementById('chat-username-message');
+  if (username.length < 3){
+    msg.textContent = 'Username must be at least 3 characters (letters, numbers, underscore).';
+    msg.className = 'message error';
+    return;
+  }
+  const { error } = await supabaseClient.from('members')
+    .update({chat_username: username}).eq('id', currentMember.id);
+  if (error){
+    msg.textContent = error.message.includes('duplicate')
+      ? 'That username is taken. Try another.'
+      : 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  currentMember.chat_username = username;
+  renderChat();
+}
+
+function openChat(memberId){
+  chatWith = memberId;
+  const title = document.getElementById('chat-title');
+  if (title){
+    const person = chatMembers[memberId] || {};
+    title.textContent = memberId
+      ? '@' + (person.chat_username || person.full_name || 'member')
+      : '👥 The TYAGOG Community';
+  }
+  loadChatMessages();
+}
+
+async function loadChatMessages(){
+  const box = document.getElementById('chat-messages');
+  if (!box || !currentMember) return;
+  let query = supabaseClient.from('messages').select('*')
+    .order('created_at', {ascending:true}).limit(200);
+  if (chatWith){
+    query = query.or(
+      'and(sender_id.eq.' + currentMember.id + ',recipient_id.eq.' + chatWith + '),' +
+      'and(sender_id.eq.' + chatWith + ',recipient_id.eq.' + currentMember.id + ')'
+    );
+  } else {
+    query = query.is('recipient_id', null);
+  }
+  const { data } = await query;
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = (data && data.length) ? data.map(function(m){
+    const sender = chatMembers[m.sender_id] || {};
+    const mine = m.sender_id === currentMember.id;
+    const time = new Date(m.created_at).toLocaleTimeString('en-GB',
+                                                           {hour:'numeric', minute:'2-digit'});
+    let media = '';
+    if (m.media_url && m.media_type === 'image'){
+      media = '<img src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px">';
+    } else if (m.media_url && m.media_type === 'audio'){
+      media = '<audio controls src="' + m.media_url + '" style="width:100%;margin-top:6px"></audio>';
+    } else if (m.media_url && m.media_type === 'video'){
+      media = '<video controls src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px"></video>';
+    }
+    return '<div style="display:flex;gap:8px;margin:10px 0;' +
+      (mine ? 'flex-direction:row-reverse' : '') + '">' +
+      (sender.avatar_url
+        ? '<img class="member-pic" style="width:38px;height:38px;min-width:38px" src="' + sender.avatar_url + '">'
+        : '<div class="member-initial" style="width:38px;height:38px;min-width:38px;font-size:16px">' +
+          esc((sender.full_name || '?').charAt(0)) + '</div>') +
+      '<div style="background:' + (mine ? '#2a3f6b' : '#172943') +
+      ';border-radius:14px;padding:10px 13px;max-width:78%">' +
+      '<div style="font-size:12px;color:#EBD58A;font-weight:700">@' +
+      esc(sender.chat_username || sender.full_name || 'member') + '</div>' +
+      (m.body ? '<div style="white-space:pre-wrap">' + esc(m.body) + '</div>' : '') +
+      media +
+      '<div style="font-size:11px;color:#8fa3c8;text-align:right;margin-top:4px">' + time + '</div>' +
+      '</div></div>';
+  }).join('') : '<p>No messages yet. Say hello. 👋</p>';
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat(){
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const { error } = await supabaseClient.from('messages').insert({
+    sender_id: currentMember.id,
+    recipient_id: chatWith,
+    body: text
+  });
+  if (error){ alert('Failed: ' + error.message); input.value = text; return; }
+  loadChatMessages();
+}
+
+async function uploadChatMedia(file, mediaType){
+  const msg = document.getElementById('chat-message');
+  msg.textContent = 'Sending...'; msg.className = 'message';
+  const ext = (file.name || 'voice.webm').split('.').pop();
+  const path = currentMember.id + '-' + Date.now() + '.' + ext;
+  const { error: uploadError } = await supabaseClient.storage
+    .from('chat-media').upload(path, file);
+  if (uploadError){
+    msg.textContent = 'Upload failed: ' + uploadError.message;
+    msg.className = 'message error';
+    return;
+  }
+  const url = supabaseClient.storage.from('chat-media')
+    .getPublicUrl(path).data.publicUrl;
+  const { error } = await supabaseClient.from('messages').insert({
+    sender_id: currentMember.id,
+    recipient_id: chatWith,
+    body: null,
+    media_url: url,
+    media_type: mediaType
+  });
+  if (error){
+    msg.textContent = 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  msg.textContent = '';
+  loadChatMessages();
+}
+
+async function sendChatFile(){
+  const input = document.getElementById('chat-file');
+  const file = input.files[0];
+  if (!file) return;
+  const type = file.type.startsWith('image') ? 'image'
+    : file.type.startsWith('audio') ? 'audio' : 'video';
+  await uploadChatMedia(file, type);
+  input.value = '';
+}
+
+async function toggleVoice(){
+  const button = document.getElementById('voice-button');
+  if (voiceRecorder && voiceRecorder.state === 'recording'){
+    voiceRecorder.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    voiceChunks = [];
+    voiceRecorder = new MediaRecorder(stream);
+    voiceRecorder.ondataavailable = function(e){
+      if (e.data.size) voiceChunks.push(e.data);
+    };
+    voiceRecorder.onstop = async function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      button.textContent = '🎤';
+      const blob = new Blob(voiceChunks, {type: voiceRecorder.mimeType});
+      const file = new File([blob], 'voice.webm', {type: blob.type});
+      await uploadChatMedia(file, 'audio');
+    };
+    voiceRecorder.start();
+    button.textContent = '⏹️';
+  } catch (e) {
+    alert('Microphone not available: ' + e.message);
+  }
+}
+
+/* Login, avatar, logout, session restore */
 document.getElementById('login-form').addEventListener('submit', async function(event){
   event.preventDefault();
   const button = document.getElementById('login-button');
@@ -692,773 +1627,6 @@ document.getElementById('logout-button').addEventListener('click', async functio
     if (member) showDashboard(member);
   }
 })();
-  function canBlog(){
-  return currentMember && (currentMember.role === 'md' ||
-    hasPosition('MD') || hasPosition('GS'));
-}
-
-setInterval(function(){
-  if (!canBlog()) return;
-  if (document.getElementById('blogger-button')) return;
-  const grid = document.getElementById('menu-grid');
-  if (!grid || !grid.children.length) return;
-
-  const btn = document.createElement('button');
-  btn.id = 'blogger-button';
-  btn.textContent = '✍️ Blogger Panel';
-  btn.style.margin = '0 0 20px';
-  btn.onclick = function(){
-    const panel = document.getElementById('panel-blogger');
-    const open = panel.style.display === 'block';
-    document.querySelectorAll('.panel').forEach(function(p){ p.style.display = 'none'; });
-    if (!open){
-      panel.style.display = 'block';
-      panel.scrollIntoView({behavior:'smooth'});
-    }
-  };
-  grid.parentNode.insertBefore(btn, grid.nextSibling);
-
-  const panel = document.createElement('div');
-  panel.className = 'panel';
-  panel.id = 'panel-blogger';
-  panel.innerHTML =
-    '<h2>✍️ Blogger Panel</h2>' +
-    '<label>Post to</label>' +
-    '<select id="blog-category">' +
-    '<option value="announcements">Announcements</option>' +
-    '<option value="events">Events</option>' +
-    '<option value="constitution">The Constitution</option>' +
-    '<option value="minutes">Meeting Minutes</option>' +
-    '</select>' +
-    '<label>Title</label>' +
-    '<input id="blog-title" placeholder="Title">' +
-    '<label id="blog-date-label" style="display:none">Event Date</label>' +
-    '<input type="date" id="blog-date" style="display:none">' +
-    '<label>Content</label>' +
-    '<textarea id="blog-body" rows="8" placeholder="Type here..."></textarea>' +
-    '<label>Picture (optional)</label>' +
-    '<input type="file" id="blog-image" accept="image/*">' +
-    '<button id="blog-post-button" onclick="blogPost()">Post</button>' +
-    '<p class="message" id="blog-message"></p>';
-  btn.parentNode.insertBefore(panel, btn.nextSibling);
-
-  document.getElementById('blog-category').addEventListener('change', function(){
-    const isEvent = this.value === 'events';
-    document.getElementById('blog-date').style.display = isEvent ? 'block' : 'none';
-    document.getElementById('blog-date-label').style.display = isEvent ? 'block' : 'none';
-    if (this.value === 'constitution' && !hasPosition('MD') && currentMember.role !== 'md'){
-      alert('Only the MD can post to the Constitution.');
-      this.value = 'announcements';
-    }
-  });
-}, 800);
-
-async function blogPost(){
-  const category = document.getElementById('blog-category').value;
-  const title = document.getElementById('blog-title').value.trim();
-  const text = document.getElementById('blog-body').value.trim();
-  const file = document.getElementById('blog-image').files[0];
-  const msg = document.getElementById('blog-message');
-  const button = document.getElementById('blog-post-button');
-  if (!title || !text){ alert('Enter a title and the content.'); return; }
-  button.disabled = true;
-  msg.textContent = 'Posting...'; msg.className = 'message';
-  let imageUrl = null;
-  if (file){
-    const path = Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9.]/g, '_');
-    const { error: uploadError } = await supabaseClient.storage
-      .from('content-images').upload(path, file);
-    if (uploadError){
-      msg.textContent = 'Picture upload failed: ' + uploadError.message;
-      msg.className = 'message error';
-      button.disabled = false;
-      return;
-    }
-    imageUrl = supabaseClient.storage.from('content-images').getPublicUrl(path).data.publicUrl;
-  }
-  const row = { category: category, title: title, body: text,
-    image_url: imageUrl, posted_by: currentMember.full_name };
-  if (category === 'events'){
-    row.event_date = document.getElementById('blog-date').value || null;
-  }
-  const { error } = await supabaseClient.from('content').insert(row);
-  button.disabled = false;
-  if (error){
-    msg.textContent = 'Failed: ' + error.message;
-    msg.className = 'message error';
-    return;
-  }
-  msg.textContent = 'Posted to ' + category + '.';
-  msg.className = 'message success';
-  document.getElementById('blog-title').value = '';
-  document.getElementById('blog-body').value = '';
-  document.getElementById('blog-image').value = '';
-}
-
-const renderContentNoImage = renderContent;
-renderContent = async function(category){
-  await renderContentNoImage(category);
-  const { data } = await supabaseClient.from('content')
-    .select('id,image_url').eq('category', category)
-    .not('image_url', 'is', null);
-  if (!data) return;
-  const body = document.getElementById('panel-body-' + category);
-  data.forEach(function(item){
-    const img = document.createElement('img');
-    img.src = item.image_url;
-    img.style.cssText = 'width:100%;border-radius:14px;margin:10px 0;display:block';
-    body.appendChild(img);
-  });
-};
-  function canManageMoney(){
-  return currentMember && (currentMember.role === 'md' ||
-    hasPosition('MD') || hasPosition('FA'));
-}
-
-function money(n){
-  return '₦' + Number(n).toLocaleString('en-NG');
-}
-
-async function renderFinancials(){
-  const body = document.getElementById('panel-body-financials');
-  if (!body || !currentMember) return;
-  body.innerHTML = 'Loading...';
-  let html = '';
-
-  const { data: info } = await supabaseClient.from('content')
-    .select('*').eq('category', 'contributions')
-    .order('created_at', {ascending:false}).limit(1);
-  html += '<h3 style="color:#fff;margin-bottom:8px">How to Make Major Contributions</h3>';
-  if (info && info.length){
-    html += '<div style="white-space:pre-wrap;margin-bottom:14px">' +
-      esc(info[0].body) + '</div>';
-  } else {
-    html += '<p style="margin-bottom:14px">Contribution details coming soon.</p>';
-  }
-  if (canManageMoney()){
-    html += '<textarea id="contrib-info" rows="4" ' +
-      'placeholder="Bank, account number, account name, instructions...">' +
-      (info && info.length ? esc(info[0].body) : '') + '</textarea>' +
-      '<button onclick="saveContribInfo()">Save Contribution Details</button>';
-  }
-
-  const { data: myDebts } = await supabaseClient.from('debts')
-    .select('*').eq('member_id', currentMember.id)
-    .order('created_at', {ascending:false});
-  const unpaid = (myDebts || []).filter(function(d){ return d.status === 'unpaid'; });
-  const total = unpaid.reduce(function(s,d){ return s + Number(d.amount); }, 0);
-  html += '<h3 style="color:#fff;margin:22px 0 8px">My Debts</h3>';
-  html += unpaid.length
-    ? '<p style="color:#ff9aa2;font-weight:700">Total owed: ' + money(total) + '</p>'
-    : '<p style="color:#b7e332">You owe nothing. 🎉</p>';
-  html += (myDebts || []).map(function(d){
-    const date = new Date(d.created_at).toLocaleDateString('en-GB',
-      {day:'numeric', month:'long', year:'numeric'});
-    const color = d.status === 'unpaid' ? '#ff9aa2' : '#b7e332';
-    return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
-      '<strong style="color:#fff">' + esc(d.title) + '</strong> - ' + money(d.amount) +
-      '<div style="font-size:13px;color:' + color + '">' +
-      esc(d.status.toUpperCase()) + ' | ' + date +
-      (d.note ? ' | ' + esc(d.note) : '') + '</div></div>';
-  }).join('');
-
-  if (canManageMoney()){
-    const { data: members } = await supabaseClient.from('members')
-      .select('id,full_name,member_code').eq('status','active')
-      .order('full_name', {ascending:true});
-    const { data: allDebts } = await supabaseClient.from('debts')
-      .select('*').eq('status','unpaid')
-      .order('created_at', {ascending:false});
-    const names = {};
-    (members || []).forEach(function(m){ names[m.id] = m.full_name; });
-
-    html += '<h3 style="color:#fff;margin:26px 0 8px">FA / MD: Add a Debt</h3>' +
-      '<label>Member</label><select id="debt-member">' +
-      (members || []).map(function(m){
-        return '<option value="' + m.id + '">' + esc(m.full_name) +
-          ' (' + esc(m.member_code) + ')</option>';
-      }).join('') + '</select>' +
-      '<label>Title</label><input id="debt-title" placeholder="e.g. Late fee, Uniform balance">' +
-      '<label>Amount (₦)</label><input id="debt-amount" type="number" min="1" placeholder="150">' +
-      '<label>Note (optional)</label><input id="debt-note" placeholder="Optional note">' +
-      '<button onclick="addDebt()">Add Debt</button>';
-
-    html += '<h3 style="color:#fff;margin:26px 0 8px">All Unpaid Debts (' +
-      (allDebts || []).length + ')</h3>';
-    html += (allDebts || []).length ? allDebts.map(function(d){
-      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0">' +
-        '<strong style="color:#fff">' + esc(names[d.member_id] || 'Member') + '</strong><br>' +
-        esc(d.title) + ' - ' + money(d.amount) +
-        '<button class="save" onclick="markDebtPaid(\'' + d.id + '\')">Mark Paid</button>' +
-        '<button class="reject" onclick="deleteDebt(\'' + d.id + '\')">Remove</button></div>';
-    }).join('') : '<p>Nobody owes anything.</p>';
-  }
-
-  body.innerHTML = html;
-}
-
-async function saveContribInfo(){
-  const text = document.getElementById('contrib-info').value.trim();
-  if (!text){ alert('Type the contribution details first.'); return; }
-  const { error } = await supabaseClient.from('content').insert({
-    category: 'contributions', title: 'Contribution Details',
-    body: text, posted_by: currentMember.full_name
-  });
-  if (error){ alert('Failed: ' + error.message); return; }
-  alert('Saved.');
-  renderFinancials();
-}
-
-async function addDebt(){
-  const memberId = document.getElementById('debt-member').value;
-  const title = document.getElementById('debt-title').value.trim();
-  const amount = Number(document.getElementById('debt-amount').value);
-  const note = document.getElementById('debt-note').value.trim();
-  if (!title || !amount){ alert('Enter a title and amount.'); return; }
-  const { error } = await supabaseClient.from('debts').insert({
-    member_id: memberId, title: title, amount: amount,
-    note: note || null, created_by: currentMember.full_name
-  });
-  if (error){ alert('Failed: ' + error.message); return; }
-  alert('Debt added.');
-  renderFinancials();
-}
-
-async function markDebtPaid(id){
-  if (!confirm('Mark this debt as paid?')) return;
-  const { error } = await supabaseClient.from('debts')
-    .update({status:'paid', paid_at:new Date().toISOString()}).eq('id', id);
-  if (error){ alert('Failed: ' + error.message); return; }
-  renderFinancials();
-}
-
-async function deleteDebt(id){
-  if (!confirm('Remove this debt completely?')) return;
-  const { error } = await supabaseClient.from('debts').delete().eq('id', id);
-  if (error){ alert('Failed: ' + error.message); return; }
-  renderFinancials();
-}
-
-const showPanelBeforeMoney = showPanel;
-showPanel = function(name){
-  showPanelBeforeMoney(name);
-  if (name === 'financials') renderFinancials();
-};
-  const SCHEDULE = [
-  { key:'sun', day:0, title:'Sunday: Song Learning and Music Tutorials',
-    start:'17:30', end:'20:30', lateExe:'17:29', lateFloor:'17:32' },
-  { key:'mon', day:1, title:'Monday: Drama Rehearsals',
-    start:'20:00', end:'21:30', lateExe:'19:59', lateFloor:'20:02' },
-  { key:'wed', day:3, title:'Wednesday: Personal Development (Not Compulsory)',
-    start:'20:00', end:'21:00', lateExe:null, lateFloor:null },
-  { key:'thu', day:4, title:'Thursday: Song Arrangements',
-    start:'20:00', end:'21:30', lateExe:'19:59', lateFloor:'20:02' },
-  { key:'sat-drama', day:6, title:'Saturday: Drama Rehearsals',
-    start:'19:00', end:'20:30', lateExe:'19:02', lateFloor:'19:02' },
-  { key:'sat-choir', day:6, title:'Saturday: Choir Rehearsals and Sunday Plan',
-    start:'20:30', end:'21:30', lateExe:'20:32', lateFloor:'20:32' }
-];
-const YEAR_START = new Date(2027, 0, 10);
-
-function isThirdFriday(date){
-  return date.getDay() === 5 && date.getDate() >= 15 && date.getDate() <= 21;
-}
-function sessionsOn(date){
-  const list = SCHEDULE.filter(function(s){ return s.day === date.getDay(); })
-    .map(function(s){ return Object.assign({}, s); });
-  if (isThirdFriday(date)){
-    list.push({ key:'fri-fellowship',
-      title:'Third Friday: Compulsory Fellowship Meeting',
-      start:'22:30', end:'26:00', lateExe:'22:25', lateFloor:'22:35' });
-  }
-  return list;
-}
-function dateKey(date){
-  return date.getFullYear() + '-' +
-    String(date.getMonth() + 1).padStart(2,'0') + '-' +
-    String(date.getDate()).padStart(2,'0');
-}
-function timeOn(date, hhmm){
-  const parts = hhmm.split(':');
-  const d = new Date(date);
-  d.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
-  return d;
-}
-function fmtTime(hhmm){
-  const parts = hhmm.split(':');
-  let h = Number(parts[0]) % 24;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return h + ':' + parts[1] + ' ' + suffix;
-}
-function canMarkOthers(){
-  return currentMember && (currentMember.role === 'md' ||
-    hasPosition('MD') || hasPosition('GS'));
-}
-
-async function renderAttendance(){
-  const body = document.getElementById('panel-body-attendance');
-  if (!body || !currentMember) return;
-  const now = new Date();
-  const today = new Date(now); today.setHours(0,0,0,0);
-  let html = '<p>Today: <strong style="color:#fff">' +
-    now.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) +
-    '</strong><br>Current time: <strong style="color:#fff">' +
-    now.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit'}) + '</strong></p>';
-
-  if (today < YEAR_START){
-    html += '<p style="margin-top:12px">Meetings for the year begin Sunday, 10 January 2027.</p>';
-  }
-
-  const { data: mine } = await supabaseClient.from('attendance')
-    .select('*').eq('member_id', currentMember.id)
-    .order('session_date', {ascending:false}).limit(30);
-  const markedKeys = {};
-  (mine || []).forEach(function(a){ markedKeys[a.session_key] = a; });
-
-  const todays = today >= YEAR_START ? sessionsOn(today) : [];
-  html += '<h3 style="color:#fff;margin:20px 0 8px">Today\'s Meeting(s)</h3>';
-  if (!todays.length){
-    html += '<p>No meeting today.</p>';
-  } else {
-    html += todays.map(function(s){
-      const key = dateKey(today) + '-' + s.key;
-      const opens = new Date(timeOn(today, s.start).getTime() - 60 * 60000);
-      const closes = timeOn(today, s.end);
-      const marked = markedKeys[key];
-      let action;
-      if (marked){
-        action = '<p style="color:#b7e332;font-weight:700">✅ Marked present' +
-          (marked.is_late ? ' (Late)' : '') + '</p>';
-      } else if (now < opens){
-        action = '<p>Marking opens at ' + fmtTime(
-          String(opens.getHours()).padStart(2,'0') + ':' +
-          String(opens.getMinutes()).padStart(2,'0')) + '.</p>';
-      } else if (now > closes){
-        action = '<p style="color:#ff9aa2">Marking closed for this meeting.</p>';
-      } else {
-        action = '<button onclick="markAttendance(\'' + s.key + '\')">Mark My Attendance</button>';
-      }
-      const lateInfo = s.lateExe
-        ? 'Late after ' + fmtTime(currentMember.classification === 'EXE' ? s.lateExe : s.lateFloor) + ' for you'
-        : 'No late fee';
-      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:14px 0">' +
-        '<strong style="color:#fff">' + esc(s.title) + '</strong><br>' +
-        fmtTime(s.start) + ' to ' + fmtTime(s.end) + ' | ' + lateInfo + action + '</div>';
-    }).join('');
-  }
-
-  html += '<h3 style="color:#fff;margin:24px 0 8px">Upcoming Meetings</h3>';
-  let upcoming = '';
-  let shown = 0;
-  for (let i = 1; i <= 60 && shown < 12; i++){
-    const d = new Date(today.getTime() + i * 86400000);
-    if (d < YEAR_START) continue;
-    sessionsOn(d).forEach(function(s){
-      if (shown >= 12) return;
-      upcoming += '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)">' +
-        d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}) +
-        ' | ' + esc(s.title) + '<br>' + fmtTime(s.start) + ' to ' + fmtTime(s.end) + '</div>';
-      shown++;
-    });
-  }
-  html += upcoming || '<p>None.</p>';
-
-  if (canMarkOthers()){
-    const { data: members } = await supabaseClient.from('members')
-      .select('id,full_name,member_code,classification').eq('status','active')
-      .order('full_name', {ascending:true});
-    window.attendanceMembers = members || [];
-    html += '<h3 style="color:#fff;margin:26px 0 8px">GS / MD: Mark for a Member</h3>' +
-      '<label>Member</label><select id="att-member">' +
-      (members || []).map(function(m){
-        return '<option value="' + m.id + '">' + esc(m.full_name) +
-          ' (' + esc(m.member_code) + ')</option>';
-      }).join('') + '</select>' +
-      '<label>Today\'s Meeting</label><select id="att-session">' +
-      todays.map(function(s){
-        return '<option value="' + s.key + '">' + esc(s.title) + '</option>';
-      }).join('') + '</select>' +
-      '<label style="font-weight:400"><input type="checkbox" id="att-late" ' +
-      'style="width:auto;margin-right:8px">This member is late (adds late fee)</label>' +
-      '<button onclick="markForMember()">Mark Present</button>';
-  }
-
-  html += '<h3 style="color:#fff;margin:24px 0 8px">My Attendance History</h3>';
-  html += (mine && mine.length) ? mine.map(function(a){
-    return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)">' +
-      esc(a.session_date) + ' | ' + esc(a.title) +
-      (a.is_late ? ' | <span style="color:#ff9aa2">Late</span>' : ' | On time') + '</div>';
-  }).join('') : '<p>No attendance marked yet.</p>';
-
-  body.innerHTML = html;
-}
-
-async function saveAttendance(member, session, isLate){
-  const today = new Date(); today.setHours(0,0,0,0);
-  const key = dateKey(today) + '-' + session.key;
-  const { error } = await supabaseClient.from('attendance').insert({
-    member_id: member.id,
-    session_key: key,
-    title: session.title,
-    session_date: dateKey(today),
-    is_late: isLate,
-    marked_by: currentMember.full_name
-  });
-  if (error) return error;
-  if (isLate){
-    const fee = member.classification === 'EXE' ? 250 : 150;
-    await supabaseClient.from('debts').insert({
-      member_id: member.id,
-      title: 'Late fee: ' + session.title,
-      amount: fee,
-      note: dateKey(today),
-      created_by: 'Attendance System'
-    });
-  }
-  return null;
-}
-
-async function markAttendance(sessionKey){
-  const now = new Date();
-  const today = new Date(now); today.setHours(0,0,0,0);
-  const session = sessionsOn(today).find(function(s){ return s.key === sessionKey; });
-  if (!session) return;
-  let isLate = false;
-  if (session.lateExe){
-    const lateTime = currentMember.classification === 'EXE'
-      ? session.lateExe : session.lateFloor;
-    isLate = now > timeOn(today, lateTime);
-  }
-  if (!confirm('Mark attendance now, ' +
-    now.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit'}) + '?' +
-    (isLate ? '\n\nYou are late. A late fee of ' +
-      (currentMember.classification === 'EXE' ? '₦250' : '₦150') + ' will be added.' : ''))) return;
-  const error = await saveAttendance(currentMember, session, isLate);
-  if (error){
-    alert(error.message.includes('duplicate')
-      ? 'You have already marked attendance for this meeting.'
-      : 'Failed: ' + error.message);
-    return;
-  }
-  alert(isLate ? 'Marked present. You were late, late fee added to Financials.'
-               : 'Marked present. On time. ✅');
-  renderAttendance();
-}
-
-async function markForMember(){
-  const memberId = document.getElementById('att-member').value;
-  const sessionKey = document.getElementById('att-session').value;
-  const isLate = document.getElementById('att-late').checked;
-  const member = (window.attendanceMembers || [])
-    .find(function(m){ return m.id === memberId; });
-  const today = new Date(); today.setHours(0,0,0,0);
-  const session = sessionsOn(today).find(function(s){ return s.key === sessionKey; });
-  if (!member || !session){ alert('Select a member and a meeting.'); return; }
-  const error = await saveAttendance(member, session, isLate);
-  if (error){
-    alert(error.message.includes('duplicate')
-      ? 'Already marked for this meeting.'
-      : 'Failed: ' + error.message);
-    return;
-  }
-  alert('Marked present for ' + member.full_name + (isLate ? ' (late, fee added).' : '.'));
-  renderAttendance();
-}
-
-const showPanelBeforeAttendance = showPanel;
-showPanel = function(name){
-  showPanelBeforeAttendance(name);
-  if (name === 'attendance') renderAttendance();
-};
-  let chatWith = null;
-let chatMembers = {};
-let chatTimer = null;
-
-async function renderChat(){
-  const body = document.getElementById('panel-body-chat');
-  if (!body || !currentMember) return;
-
-  if (!currentMember.chat_username){
-    body.innerHTML =
-      '<p>Choose your chat username. This is what members will see when you chat. ' +
-      'Your profile picture will be used.</p>' +
-      '<label>Username</label>' +
-      '<input id="chat-username" placeholder="e.g. marvie_kings" autocapitalize="none">' +
-      '<button onclick="saveChatUsername()">Save Username</button>' +
-      '<p class="message" id="chat-username-message"></p>';
-    return;
-  }
-
-  const { data: members } = await supabaseClient.from('members')
-    .select('id,full_name,chat_username,avatar_url,positions')
-    .eq('status','active').order('full_name', {ascending:true});
-  chatMembers = {};
-  (members || []).forEach(function(m){ chatMembers[m.id] = m; });
-
-  const others = (members || []).filter(function(m){
-        return m.id !== currentMember.id;
-  });
-
-  body.innerHTML =
-    '<p>Signed in to chat as <strong style="color:#fff">@' +
-    esc(currentMember.chat_username) + '</strong></p>' +
-    '<div style="display:flex;gap:8px;overflow-x:auto;padding:12px 0">' +
-    '<div onclick="openChat(null)" style="text-align:center;cursor:pointer;min-width:70px">' +
-    '<div class="member-initial" style="margin:auto">👥</div>' +
-    '<div style="font-size:12px;margin-top:5px">Community</div></div>' +
-    others.map(function(m){
-      const pic = m.avatar_url
-        ? '<img class="member-pic" src="' + m.avatar_url + '">'
-        : '<div class="member-initial">' + esc(m.full_name.charAt(0)) + '</div>';
-      return '<div onclick="openChat(\'' + m.id + '\')" ' +
-        'style="text-align:center;cursor:pointer;min-width:70px">' + pic +
-              '<div style="font-size:12px;margin-top:5px">@' + esc(m.chat_username || m.full_name) + '</div></div>';
-    }).join('') + '</div>' +
-    '<h3 id="chat-title" style="color:#fff;margin:8px 0"></h3>' +
-    '<div id="chat-messages" style="max-height:420px;overflow-y:auto;padding:6px 2px"></div>' +
-    '<div style="display:flex;gap:8px;margin-top:12px;align-items:center">' +
-    '<label for="chat-file" style="margin:0;font-size:24px;cursor:pointer">📎</label>' +
-    '<input type="file" id="chat-file" accept="image/*,audio/*,video/*" style="display:none" onchange="sendChatFile()">' +
-    '<button id="voice-button" onclick="toggleVoice()" ' +
-    'style="width:auto;margin:0;padding:13px 16px;border-radius:50%">🎤</button>' +
-    '<input id="chat-input" placeholder="Type a message..." style="flex:1" ' +
-    'onkeydown="if(event.key===\'Enter\')sendChat()">' +
-    '<button onclick="sendChat()" style="width:auto;margin:0;padding:13px 20px">Send</button>' +
-    '</div>' +
-    '<p class="message" id="chat-message"></p>';
-
-  openChat(chatWith);
-  clearInterval(chatTimer);
-  chatTimer = setInterval(loadChatMessages, 4000);
-}
-
-async function saveChatUsername(){
-  const username = document.getElementById('chat-username').value.trim()
-    .toLowerCase().replace(/[^a-z0-9_]/g, '');
-  const msg = document.getElementById('chat-username-message');
-  if (username.length < 3){
-    msg.textContent = 'Username must be at least 3 characters (letters, numbers, underscore).';
-    msg.className = 'message error';
-    return;
-  }
-  const { error } = await supabaseClient.from('members')
-    .update({chat_username: username}).eq('id', currentMember.id);
-  if (error){
-    msg.textContent = error.message.includes('duplicate')
-      ? 'That username is taken. Try another.'
-      : 'Failed: ' + error.message;
-    msg.className = 'message error';
-    return;
-  }
-  currentMember.chat_username = username;
-  renderChat();
-}
-
-function openChat(memberId){
-  chatWith = memberId;
-  const title = document.getElementById('chat-title');
-  if (title){
-    const person = chatMembers[memberId] || {};
-    title.textContent = memberId
-      ? '@' + (person.chat_username || person.full_name || 'member')
-      : '👥 The TYAGOG Community';
-  }
-  loadChatMessages();
-}
-async function loadChatMessages(){
-  const box = document.getElementById('chat-messages');
-  if (!box || !currentMember) return;
-  let query = supabaseClient.from('messages').select('*')
-    .order('created_at', {ascending:true}).limit(200);
-  if (chatWith){
-    query = query.or(
-      'and(sender_id.eq.' + currentMember.id + ',recipient_id.eq.' + chatWith + '),' +
-      'and(sender_id.eq.' + chatWith + ',recipient_id.eq.' + currentMember.id + ')'
-    );
-  } else {
-    query = query.is('recipient_id', null);
-  }
-  const { data } = await query;
-  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
-    box.innerHTML = (data && data.length) ? data.map(function(m){
-    const sender = chatMembers[m.sender_id] || {};
-    const mine = m.sender_id === currentMember.id;
-    const time = new Date(m.created_at).toLocaleTimeString('en-GB',
-      {hour:'numeric', minute:'2-digit'});
-    let media = '';
-    if (m.media_url && m.media_type === 'image'){
-      media = '<img src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px">';
-    } else if (m.media_url && m.media_type === 'audio'){
-      media = '<audio controls src="' + m.media_url + '" style="width:100%;margin-top:6px"></audio>';
-    } else if (m.media_url && m.media_type === 'video'){
-      media = '<video controls src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px"></video>';
-    }
-    return '<div style="display:flex;gap:8px;margin:10px 0;' +
-      (mine ? 'flex-direction:row-reverse' : '') + '">' +
-      (sender.avatar_url
-        ? '<img class="member-pic" style="width:38px;height:38px;min-width:38px" src="' + sender.avatar_url + '">'
-        : '<div class="member-initial" style="width:38px;height:38px;min-width:38px;font-size:16px">' +
-          esc((sender.full_name || '?').charAt(0)) + '</div>') +
-      '<div style="background:' + (mine ? '#2a3f6b' : '#172943') +
-      ';border-radius:14px;padding:10px 13px;max-width:78%">' +
-      '<div style="font-size:12px;color:#EBD58A;font-weight:700">@' +
-      esc(sender.chat_username || sender.full_name || 'member') + '</div>' +
-      (m.body ? '<div style="white-space:pre-wrap">' + esc(m.body) + '</div>' : '') +
-      media +
-      '<div style="font-size:11px;color:#8fa3c8;text-align:right;margin-top:4px">' + time + '</div>' +
-      '</div></div>';
-  }).join('') : '<p>No messages yet. Say hello. 👋</p>';
-  if (nearBottom) box.scrollTop = box.scrollHeight;
-}
-
-async function sendChat(){
-  const input = document.getElementById('chat-input');
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = '';
-  const { error } = await supabaseClient.from('messages').insert({
-    sender_id: currentMember.id,
-    recipient_id: chatWith,
-    body: text
-  });
-  if (error){ alert('Failed: ' + error.message); input.value = text; return; }
-  loadChatMessages();
-}
-
-const showPanelBeforeChat = showPanel;
-showPanel = function(name){
-  showPanelBeforeChat(name);
-  if (name === 'chat') renderChat();
-};
-  /* ===== Officer rights with MD approval ===== */
-function isMD(){
-  return currentMember && (currentMember.role === 'md' || hasPosition('MD'));
-}
-function canEditCategory(category){
-  if (!currentMember) return false;
-  if (isMD()) return true;
-  if (hasPosition('GS') && ['minutes','constitution','announcements'].includes(category)) return true;
-  if (hasPosition('PFC') && category === 'events') return true;
-  return false;
-}
-canPostContent = canEditCategory;
-canBlog = function(){
-  return currentMember && (isMD() || hasPosition('GS') || hasPosition('PFC'));
-};
-
-renderContent = async function(category){
-  const body = document.getElementById('panel-body-' + category);
-  if (!body || !currentMember) return;
-  const { data } = await supabaseClient.from('content')
-    .select('*').eq('category', category)
-    .order('created_at', {ascending:false});
-  const visible = (data || []).filter(function(item){
-    return item.status === 'approved' ||
-      (item.status === 'pending' &&
-        (isMD() || item.created_by_id === currentMember.id));
-  });
-  let html = '';
-  if (canEditCategory(category)){
-    html += '<label>Title</label><input id="new-title-' + category + '" placeholder="Title">';
-    if (category === 'events'){
-      html += '<label>Event Date</label><input type="date" id="new-date-events">';
-    }
-    html += '<label>Content</label>' +
-      '<textarea id="new-body-' + category + '" rows="5" placeholder="Write here..."></textarea>' +
-      '<button onclick="postContent(\'' + category + '\')">' +
-      (isMD() ? 'Post' : 'Submit for MD Approval') + '</button>';
-  }
-  if (!visible.length){
-    html += '<p style="margin-top:14px">Nothing here yet.</p>';
-  } else {
-    html += visible.map(function(item){
-      const date = item.event_date
-        ? new Date(item.event_date + 'T00:00:00').toLocaleDateString('en-GB',
-            {weekday:'long', day:'numeric', month:'long', year:'numeric'})
-        : new Date(item.created_at).toLocaleDateString('en-GB',
-            {day:'numeric', month:'long', year:'numeric'});
-      let actions = '';
-      if (item.status === 'pending'){
-        actions += '<div style="color:#EBD58A;font-weight:700;margin-top:6px">' +
-          '⏳ Pending MD approval' +
-          (item.replaces_id ? ' (edit of an approved record)' : '') + '</div>';
-        if (isMD()){
-          actions += '<button class="save" onclick="approveContent(\'' + item.id +
-            '\',\'' + category + '\')">Approve</button>' +
-            '<button class="reject" onclick="rejectContent(\'' + item.id +
-            '\',\'' + category + '\')">Reject</button>';
-        }
-      } else if (canEditCategory(category)){
-        actions += '<button onclick="editContent(\'' + item.id + '\',\'' +
-          category + '\')">Edit</button>';
-        if (isMD()){
-          actions += '<button class="reject" onclick="deleteContent(\'' + item.id +
-            '\',\'' + category + '\')">Delete</button>';
-        }
-      }
-      return '<div style="border-top:1px solid rgba(255,255,255,.15);padding:14px 0">' +
-        '<strong style="color:#fff;font-size:16px">' + esc(item.title) + '</strong>' +
-        '<div style="font-size:12px;color:#8fa3c8;margin:4px 0 8px">' + date +
-        (item.posted_by ? ' | ' + esc(item.posted_by) : '') + '</div>' +
-        (item.image_url ? '<img src="' + item.image_url +
-          '" style="width:100%;border-radius:14px;margin:10px 0;display:block">' : '') +
-        '<div style="white-space:pre-wrap">' + esc(item.body) + '</div>' +
-        actions + '</div>';
-    }).join('');
-  }
-  body.innerHTML = html;
-};
-
-postContent = async function(category){
-  if (!canEditCategory(category)){ alert('You do not have rights here.'); return; }
-  const title = document.getElementById('new-title-' + category).value.trim();
-  const text = document.getElementById('new-body-' + category).value.trim();
-  if (!title || !text){ alert('Enter a title and the content.'); return; }
-  const row = { category: category, title: title, body: text,
-    posted_by: currentMember.full_name,
-    created_by_id: currentMember.id,
-    status: isMD() ? 'approved' : 'pending' };
-  if (category === 'events'){
-    row.event_date = document.getElementById('new-date-events').value || null;
-  }
-  const { error } = await supabaseClient.from('content').insert(row);
-  if (error){ alert('Failed: ' + error.message); return; }
-  alert(isMD() ? 'Posted.' : 'Submitted. It will appear once the MD approves.');
-  renderContent(category);
-};
-
-async function editContent(id, category){
-  const { data: item } = await supabaseClient.from('content')
-    .select('*').eq('id', id).single();
-  if (!item) return;
-  const title = prompt('Title', item.title);
-  if (title === null) return;
-  const text = prompt('Content', item.body);
-  if (text === null) return;
-  if (isMD()){
-    const { error } = await supabaseClient.from('content')
-      .update({title: title, body: text}).eq('id', id);
-    if (error){ alert('Failed: ' + error.message); return; }
-    alert('Saved.');
-  } else {
-    const { error } = await supabaseClient.from('content').insert({
-      category: category, title: title, body: text,
-      event_date: item.event_date, image_url: item.image_url,
-      posted_by: currentMember.full_name,
-      created_by_id: currentMember.id,
-      status: 'pending', replaces_id: id
-    });
-    if (error){ alert('Failed: ' + error.message); return; }
-    alert('Edit submitted. The current version stays until the MD approves.');
-  }
-  renderContent(category);
-}
-
-async function approveContent(id, category){
-  const { data: item } = await supabaseClient.from('content')
-    .select('*').eq('id', id).single();
-  if (!item) return;
-  if (item.replaces_id){
-    const { error } = await supabaseClient.from('content').
 </script>
+</body>
+</html>
