@@ -1715,3 +1715,121 @@ function drawMemberCards(){
 function messageMember(id, name){
   alert("Private chat with " + name + " is our next build. The button is ready for it.");
 }
+// ===== WhatsApp-style Chat =====
+let activeChat = null;
+let chatPoll = null;
+
+renderChat = async function(){
+  const body = document.getElementById("panel-body-chat");
+  if (!body || !currentMember) return;
+  if (!memberCardsData.length){
+    const { data } = await supabaseClient.from("members").select("*")
+      .eq("status","active").order("full_name",{ascending:true});
+    memberCardsData = data || [];
+  }
+  const others = memberCardsData.filter(function(m){ return m.id !== currentMember.id; });
+  body.innerHTML = `
+    <div style="font-size:22px;font-weight:800;color:#fff;margin-bottom:14px">Chats</div>
+    <div onclick="openConversation('community',null,'TYAGOG Community')"
+      style="display:flex;gap:14px;align-items:center;padding:14px 6px;border-bottom:1px solid rgba(143,163,200,.15);cursor:pointer">
+      <div style="width:54px;height:54px;min-width:54px;border-radius:50%;background:#0d2145;border:2px solid #D4AF37;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;color:#EBD58A;font-size:20px">T</div>
+      <div><div style="font-weight:800;color:#fff;font-size:16px">TYAGOG Community</div>
+      <div style="color:#8fa3c8;font-size:13px">Everyone in the House</div></div>
+    </div>` +
+    others.map(function(m){
+      const pic = m.avatar_url
+        ? `<img src="${m.avatar_url}" style="width:54px;height:54px;min-width:54px;border-radius:50%;object-fit:cover">`
+        : `<div style="width:54px;height:54px;min-width:54px;border-radius:50%;background:#0d2145;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;color:#EBD58A;font-size:20px">${esc(m.full_name.charAt(0))}</div>`;
+      return `<div onclick="openConversation('dm','${m.id}','${esc(m.full_name)}')"
+        style="display:flex;gap:14px;align-items:center;padding:14px 6px;border-bottom:1px solid rgba(143,163,200,.15);cursor:pointer">
+        ${pic}
+        <div><div style="font-weight:800;color:#fff;font-size:16px">${esc(m.full_name)}</div>
+        <div style="color:#8fa3c8;font-size:13px">${esc((m.positions||[]).join(", ") || m.department_code || "Member")}</div></div>
+      </div>`;
+    }).join("");
+};
+
+function openConversation(type, id, name){
+  activeChat = { type: type, id: id, name: name };
+  const body = document.getElementById("panel-body-chat");
+  body.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid rgba(143,163,200,.18)">
+      <div onclick="closeConversation()" style="font-size:24px;cursor:pointer;color:#EBD58A;padding:0 4px">←</div>
+      <div style="font-weight:800;color:#fff;font-size:17px">${esc(name)}</div>
+    </div>
+    <div id="chat-messages" style="min-height:46vh;max-height:58vh;overflow-y:auto;padding:16px 2px"></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="chat-input" placeholder="Message" style="flex:1;border-radius:999px"
+        onkeydown="if(event.key==='Enter')sendChatMessage()">
+      <button onclick="sendChatMessage()" style="width:52px;height:52px;min-width:52px;border-radius:50%;margin:0;padding:0;font-size:19px">➤</button>
+    </div>`;
+  loadChatMessages();
+  clearInterval(chatPoll);
+  chatPoll = setInterval(loadChatMessages, 3000);
+}
+function closeConversation(){
+  activeChat = null;
+  clearInterval(chatPoll);
+  renderChat();
+}
+async function loadChatMessages(){
+  if (!activeChat) return;
+  const box = document.getElementById("chat-messages");
+  if (!box) return;
+  let rows = [];
+  if (activeChat.type === "dm"){
+    const { data } = await supabaseClient.from("direct_messages").select("*")
+      .or(`and(sender_id.eq.${currentMember.id},receiver_id.eq.${activeChat.id}),and(sender_id.eq.${activeChat.id},receiver_id.eq.${currentMember.id})`)
+      .order("created_at",{ascending:true});
+    rows = (data || []).map(function(r){
+      return { mine: r.sender_id === currentMember.id, name: r.sender_name, text: r.body, at: r.created_at };
+    });
+  } else {
+    const { data } = await supabaseClient.from("chat_messages").select("*")
+      .order("created_at",{ascending:true}).limit(200);
+    rows = (data || []).map(function(r){
+      return { mine: (r.member_id || r.sender_id) === currentMember.id,
+        name: r.sender_name || r.full_name || "Member",
+        text: r.body || r.message || r.text || "", at: r.created_at };
+    });
+  }
+  box.innerHTML = rows.length ? rows.map(function(r){
+    const time = new Date(r.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    return `<div style="display:flex;justify-content:${r.mine ? "flex-end" : "flex-start"};margin:6px 0">
+      <div style="max-width:78%;padding:10px 14px;border-radius:${r.mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px"};
+        background:${r.mine ? "#14532d" : "#0d2145"};color:#fff;font-size:15px;line-height:1.5;word-break:break-word">
+        ${!r.mine && activeChat.type === "community" ? `<div style="color:#EBD58A;font-size:12px;font-weight:800;margin-bottom:2px">${esc(r.name)}</div>` : ""}
+        ${esc(r.text)}
+        <span style="font-size:11px;color:#aebdd8;margin-left:8px">${time}${r.mine ? " ✓✓" : ""}</span>
+      </div></div>`;
+  }).join("") : `<p class="message">No messages yet. Say hello.</p>`;
+  box.scrollTop = box.scrollHeight;
+}
+async function sendChatMessage(){
+  const input = document.getElementById("chat-input");
+  const text = input.value.trim();
+  if (!text || !activeChat) return;
+  input.value = "";
+  if (activeChat.type === "dm"){
+    const { error } = await supabaseClient.from("direct_messages").insert({
+      sender_id: currentMember.id, receiver_id: activeChat.id,
+      sender_name: currentMember.full_name, body: text
+    });
+    if (error){ alert("Failed: " + error.message); return; }
+  } else {
+    let res = await supabaseClient.from("chat_messages").insert({
+      member_id: currentMember.id, sender_name: currentMember.full_name, body: text
+    });
+    if (res.error){
+      res = await supabaseClient.from("chat_messages").insert({
+        sender_id: currentMember.id, sender_name: currentMember.full_name, message: text
+      });
+    }
+    if (res.error){ alert("Failed: " + res.error.message); return; }
+  }
+  loadChatMessages();
+}
+messageMember = function(id, name){
+  showPage("chat");
+  setTimeout(function(){ openConversation("dm", id, name); }, 300);
+};
