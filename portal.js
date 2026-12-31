@@ -2254,3 +2254,7 @@ async function buildStats(){
   oldCard.parentNode.insertBefore(wrap, oldCard);
 }
 setInterval(buildStats, 1200);
+// ===== Stats Padlock Reset =====
+setInterval(function(){
+  if (!document.getElementById("tyagog-stats")) statsBuilding = false;
+}, 2000);
