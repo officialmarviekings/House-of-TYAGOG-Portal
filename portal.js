@@ -125,6 +125,8 @@ function goTo(key){
     showView('dashboard');
     document.getElementById('nav-dashboard').classList.add('active');
     loadStats();
+         loadStats();
+    loadRings();
     return;
   }
   if (key === 'profile'){
@@ -1579,4 +1581,40 @@ async function toggleVoice(){
   } catch (e) {
     alert('Microphone access was denied.');
   }
+}
+/* ---------- Dashboard rings ---------- */
+function ringCard(percent, label, sub){
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const filled = c * Math.min(percent, 100) / 100;
+  return '<div class="ring-card"><div class="ring-wrap">' +
+    '<svg width="120" height="120" viewBox="0 0 120 120">' +
+    '<circle class="ring-bg" cx="60" cy="60" r="' + r + '"></circle>' +
+    '<circle class="ring-fg" cx="60" cy="60" r="' + r + '" ' +
+    'stroke-dasharray="' + filled + ' ' + c + '"></circle></svg>' +
+    '<div class="ring-num">' + percent + '%</div></div>' +
+    '<div class="ring-lbl">' + label + '</div>' +
+    '<div class="ring-sub">' + sub + '</div></div>';
+}
+async function loadRings(){
+  const box = document.getElementById('rings');
+  if (!box || !currentMember) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  let totalSessions = 0;
+  for (let d = new Date(YEAR_START); d <= today; d.setDate(d.getDate() + 1)){
+    totalSessions += sessionsOn(d).length;
+  }
+  const { count } = await supabaseClient.from('attendance')
+    .select('id', {count:'exact', head:true})
+    .eq('member_id', currentMember.id)
+    .eq('approval_status','approved');
+  const attended = count || 0;
+  const percent = totalSessions
+    ? Math.round(attended / totalSessions * 100) : 0;
+  const sub = totalSessions
+    ? attended + ' of ' + totalSessions + ' meetings'
+    : 'Meetings begin 10 January 2027';
+  box.innerHTML =
+    ringCard(percent, 'My Attendance', sub) +
+    ringCard(0, 'Best Classroom Score', 'No scores yet');
 }
