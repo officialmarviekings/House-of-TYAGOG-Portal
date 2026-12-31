@@ -2111,8 +2111,10 @@ function section(title, inner, details){
 }
 const grid2 = "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px";
 
+let statsBuilding = false;
 async function buildStats(){
-  if (!currentMember || document.getElementById("tyagog-stats")) return;
+    if (!currentMember || statsBuilding || document.getElementById("tyagog-stats")) return;
+  statsBuilding = true;
 
   // Find ONLY the old stats card: smallest box containing both labels, not Welcome
   let oldCard = null;
