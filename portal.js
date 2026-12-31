@@ -2062,3 +2062,193 @@ document.addEventListener("click", function(e){
     openMembersPage();
   }
 }, true);
+// ===== TYAGOG Stats Dashboard (Rings + Charts) =====
+async function safeRows(table){
+  try {
+    const { data, error } = await supabaseClient.from(table).select("*");
+    return error ? [] : (data || []);
+  } catch(e){ return []; }
+}
+function sumBy(rows, fields){
+  return rows.reduce(function(total, r){
+    for (const f of fields){
+      if (r[f] != null && !isNaN(Number(r[f]))) return total + Number(r[f]);
+    }
+    return total;
+  }, 0);
+}
+function ring(pct, label, sub, color){
+  pct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  const c = 2 * Math.PI * 34;
+  return "<div style='text-align:center;min-width:0'>" +
+    "<svg width='92' height='92' viewBox='0 0 92 92' style='max-width:100%'>" +
+    "<circle cx='46' cy='46' r='34' fill='none' stroke='#26365c' stroke-width='10'/>" +
+    "<circle cx='46' cy='46' r='34' fill='none' stroke='" + color + "' stroke-width='10' " +
+    "stroke-linecap='round' stroke-dasharray='" + c + "' stroke-dashoffset='" + (c - c * pct / 100) + "' " +
+    "transform='rotate(-90 46 46)'/>" +
+    "<text x='46' y='52' text-anchor='middle' fill='#fff' font-size='19' font-weight='800'>" + pct + "%</text></svg>" +
+    "<div style='font-size:13px;font-weight:700;overflow-wrap:break-word'>" + label + "</div>" +
+    "<div style='font-size:11px;color:#8fa3c8;overflow-wrap:break-word'>" + sub + "</div></div>";
+}
+function statBox(value, label){
+  return "<div style='background:#0d1730;border:1px solid #26365c;border-radius:16px;padding:16px 10px;min-width:0;overflow:hidden'>" +
+    "<div style='font-size:clamp(19px,5.5vw,28px);font-weight:800;overflow-wrap:break-word'>" + value + "</div>" +
+    "<div style='font-size:12px;color:#aebdd6;line-height:1.5;overflow-wrap:break-word'>" + label + "</div></div>";
+}
+function barRow(name, pct, text, color){
+  return "<div style='margin:10px 0;min-width:0'>" +
+    "<div style='display:flex;justify-content:space-between;gap:8px;font-size:13px'>" +
+    "<span style='overflow-wrap:break-word'>" + esc(name) + "</span><span>" + text + "</span></div>" +
+    "<div style='height:9px;background:#26365c;border-radius:99px;margin-top:5px;overflow:hidden'>" +
+    "<div style='height:100%;width:" + Math.max(0, Math.min(100, pct)) + "%;background:" + color + ";border-radius:99px'></div></div></div>";
+}
+function section(title, inner, details){
+  return "<details style='background:#111d32;border:1px solid rgba(212,175,55,.35);border-radius:20px;padding:18px 14px;margin-bottom:16px;box-sizing:border-box;max-width:100%'>" +
+    "<summary style='font-family:Cinzel,serif;font-size:17px;color:#ebd58a;cursor:pointer'>" + title + "</summary>" +
+    "<div style='margin-top:16px'>" + inner + "</div>" +
+    (details ? "<div style='margin-top:14px;border-top:1px solid #26365c;padding-top:12px;font-size:13px;color:#dbe4f3;line-height:1.8'>" + details + "</div>" : "") +
+    "</details>";
+}
+const grid2 = "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px";
+
+async function buildStats(){
+  if (!currentMember || document.getElementById("tyagog-stats")) return;
+
+  // Find ONLY the old stats card: smallest box containing both labels, not Welcome
+  let oldCard = null;
+  document.querySelectorAll("div, section").forEach(function(el){
+    const t = el.textContent || "";
+    if (t.includes("Active Members") && t.includes("Collected") &&
+        t.includes("This Month") && !t.includes("WELCOME")){
+      if (!oldCard || t.length < oldCard.textContent.length) oldCard = el;
+    }
+  });
+  if (!oldCard) return;
+
+  const pos = currentMember.positions || [];
+  const isMD = currentMember.role === "md" || pos.includes("MD");
+  const mine = function(rows){
+    return isMD ? rows : rows.filter(function(r){
+      return r.member_id === currentMember.id || r.member_code === currentMember.member_code;
+    });
+  };
+
+  const members = await safeRows("members");
+  const payments = mine(await safeRows("payments"));
+  const debts = mine(await safeRows("debts"));
+  const meetings = await safeRows("meetings");
+  const attendance = await safeRows("attendance");
+  const content = await safeRows("content");
+  const budgets = await safeRows("budgets");
+  const permissions = mine(await safeRows("permissions"));
+  const events = await safeRows("events");
+
+  const collected = sumBy(payments.filter(function(p){
+    return !p.status || ["approved","paid","confirmed"].includes(String(p.status).toLowerCase());
+  }), ["amount","amount_paid","paid"]);
+  const owed = debts.reduce(function(t, d){
+    if (d.balance != null) return t + Number(d.balance);
+    return t + Math.max(0, Number(d.amount || 0) - Number(d.paid_amount || d.amount_paid || 0));
+  }, 0);
+  const budgetTarget = sumBy(budgets, ["target","target_amount","amount"]);
+  const budgetRaised = sumBy(budgets, ["raised","raised_amount","amount_raised"]);
+  const clearedPct = (collected + owed) ? collected / (collected + owed) * 100 : 0;
+
+  const myAttendance = mine(attendance);
+  const present = myAttendance.filter(function(a){
+    return a.present === true || String(a.status || "").toLowerCase() === "present";
+  }).length;
+  const attendancePct = meetings.length ? present / meetings.length * 100 : 0;
+
+  // Attendance ranking (MD / GS)
+  const counts = {};
+  attendance.forEach(function(a){
+    if (a.present === true || String(a.status || "").toLowerCase() === "present")
+      counts[a.member_id] = (counts[a.member_id] || 0) + 1;
+  });
+  const ranking = members.map(function(m){
+    return { name: m.full_name, n: counts[m.id] || 0 };
+  }).sort(function(a,b){ return b.n - a.n; }).slice(0, 8);
+  const rankHtml = ranking.map(function(r){
+    return barRow(r.name, meetings.length ? r.n / meetings.length * 100 : 0,
+      r.n + "/" + meetings.length, "#d4af37");
+  }).join("") || "No attendance records yet.";
+
+  const byCat = function(cats){
+    return content.filter(function(c){
+      return cats.includes(String(c.category || "").toLowerCase());
+    }).length;
+  };
+  const perm = function(s){
+    return permissions.filter(function(p){
+      return String(p.status || "").toLowerCase() === s;
+    }).length;
+  };
+  const ev = function(words){
+    return events.filter(function(e){
+      return words.includes(String(e.status || "").toLowerCase());
+    }).length;
+  };
+  const turnUps = sumBy(events, ["turn_up","turnup","turn_ups","attendance_count"]);
+
+  const showFin = isMD || pos.includes("FA") || (!pos.length);
+  const showData = isMD || pos.includes("GS") || (!pos.length);
+  const showEvents = isMD || pos.includes("PFC") || (!pos.length);
+  const showSpirit = isMD || pos.includes("SAC") || (!pos.length);
+  const naira = function(n){ return "₦" + Number(n || 0).toLocaleString(); };
+
+  let html = "";
+  if (showFin) html += section("💰 Financials",
+    "<div style='" + grid2 + "'>" +
+      ring(clearedPct, "Debts Cleared", naira(collected) + " of " + naira(collected + owed), "#d4af37") +
+      ring(budgetTarget ? budgetRaised / budgetTarget * 100 : 0, "Budget Raised",
+        naira(budgetRaised) + " of " + naira(budgetTarget), "#34d399") +
+    "</div><div style='" + grid2 + ";margin-top:12px'>" +
+      statBox(naira(collected), isMD || pos.includes("FA") ? "Total Collected From Everyone" : "Total You Have Paid") +
+      statBox(naira(owed), isMD || pos.includes("FA") ? "Total Owed By Everyone" : "Total You Owe") +
+    "</div>",
+    budgets.length ? budgets.map(function(b){
+      return esc(b.title || b.name || "Budget") + ": " + naira(b.raised || b.raised_amount || 0) +
+        " / " + naira(b.target || b.target_amount || 0);
+    }).join("<br>") : "No budget set yet.");
+
+  if (showData) html += section("📊 Data",
+    "<div style='" + grid2 + "'>" +
+      statBox(meetings.length, "Meetings Held So Far") +
+      ring(attendancePct, isMD || pos.includes("GS") ? "Your Attendance" : "My Attendance",
+        present + " of " + meetings.length + " meetings", "#38bdf8") +
+    "</div><div style='" + grid2 + ";margin-top:12px'>" +
+      statBox(permissions.length, "Permissions Sought") +
+      statBox(perm("approved") + " ✓ / " + perm("rejected") + " ✗", "Approved / Rejected") +
+      statBox(byCat(["minutes","meeting-minutes"]), "Meeting Minutes Written") +
+      statBox(byCat(["constitution"]), "Constitution Updates") +
+    "</div>",
+    "<strong>Attendance Ranking</strong>" + rankHtml);
+
+  if (showEvents) html += section("📅 Events",
+    "<div style='" + grid2 + "'>" +
+      statBox(events.length, "Major Programmes Planned") +
+      statBox(ev(["in-transit","in transit","ongoing","active"]), "Programmes In Transit") +
+      statBox(turnUps, "Total Turn-Ups") +
+      statBox(ev(["completed","done","held"]), "Programmes Completed") +
+    "</div>",
+    events.length ? events.map(function(e){
+      return esc(e.title || e.name || "Programme") + " — " + esc(e.status || "planned");
+    }).join("<br>") : "No programmes recorded yet.");
+
+  if (showSpirit) html += section("🙏 Spiritual Affairs",
+    "<div style='" + grid2 + "'>" +
+      statBox(byCat(["prayer","prayer-meeting","prayer-meetings"]), "Prayer Meetings Held") +
+      statBox(byCat(["devotional","devotionals","verse","verses","bible-verse"]), "Verses & Devotionals Uploaded") +
+      statBox(byCat(["testimony","testimonies"]), "Testimonies Recorded") +
+      statBox(members.filter(function(m){ return m.status === "active"; }).length, "Active Members Of The House") +
+    "</div>", "");
+
+  const wrap = document.createElement("div");
+  wrap.id = "tyagog-stats";
+  wrap.style.cssText = "box-sizing:border-box;max-width:100%;overflow:hidden";
+  wrap.innerHTML = html;
+  oldCard.style.display = "none";
+  oldCard.parentNode.insertBefore(wrap, oldCard);
+}
+setInterval(buildStats, 1200);
