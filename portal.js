@@ -1040,3 +1040,59 @@ async function decidePermission(id, decision){
   }
   loadPermissionLists();
 }
+// ===== Pay Online (Paystack) =====
+(function(){
+  const s = document.createElement("script");
+  s.src = "https://js.paystack.co/v1/inline.js";
+  document.head.appendChild(s);
+})();
+async function payDebt(id){
+  const { data: d } = await supabaseClient.from("debts").select("*").eq("id", id).single();
+  if (!d) return;
+  const bal = Number(d.amount) - Number(d.amount_paid || 0);
+  if (bal <= 0){ alert("Already paid."); return; }
+  let total = bal < 2500 ? Math.ceil(bal / 0.985) : Math.ceil((bal + 100) / 0.985);
+  if (total - bal > 2000) total = bal + 2000;
+  const fee = total - bal;
+  if (!confirm("Pay " + money(bal) + " + " + money(fee) + " fee = " + money(total) + "?")) return;
+  PaystackPop.setup({
+    key: "pk_live_3f4b0730f8d6b41e2daf6fe44d84195cb4c4eff9",
+    email: currentMember.email || "member@houseoftyagog.com",
+    amount: total * 100, currency: "NGN",
+    ref: "TYAGOG-" + Date.now(),
+    metadata: { member_id: currentMember.id, debt_id: d.id, category: d.category || "Obligations" },
+    callback: function(r){
+      (async function(){
+        await supabaseClient.from("payments").insert({
+          member_id: currentMember.id, debt_id: d.id,
+          category: d.category || "Obligations",
+          amount: bal, fee: fee, reference: r.reference,
+          status: "success", channel: "paystack"
+        });
+        await supabaseClient.from("debts")
+          .update({amount_paid: d.amount, status: "paid", paid_at: new Date().toISOString()})
+          .eq("id", d.id);
+        alert("Payment successful. Thank you! ✅");
+        renderFinancials();
+      })();
+    },
+    onClose: function(){}
+  }).openIframe();
+}
+const originalRenderFinancials = renderFinancials;
+renderFinancials = async function(){
+  await originalRenderFinancials();
+  const body = document.getElementById("panel-body-financials");
+  if (!body || !currentMember) return;
+  const { data: debts } = await supabaseClient.from("debts").select("*")
+    .eq("member_id", currentMember.id).eq("status", "unpaid")
+    .eq("approval_status", "approved").order("created_at", {ascending:false});
+  if (!debts || !debts.length) return;
+  const box = document.createElement("div");
+  box.innerHTML = `<h3 style="color:#fff;margin:22px 0 8px">💳 Pay Online</h3>` +
+    debts.map(function(d){
+      const bal = Number(d.amount) - Number(d.amount_paid || 0);
+      return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:12px 0"><strong style="color:#fff">${esc(d.title)}</strong> - ${money(bal)}<button onclick="payDebt('${d.id}')">Pay ${money(bal)}</button></div>`;
+    }).join("");
+  body.appendChild(box);
+};
