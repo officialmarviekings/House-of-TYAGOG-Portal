@@ -2258,3 +2258,65 @@ setInterval(buildStats, 1200);
 setInterval(function(){
   if (!document.getElementById("tyagog-stats")) statsBuilding = false;
 }, 2000);
+// ===== Stats Cleanup: Dedupe + Open Rings + Sidebar Handle =====
+setInterval(function(){
+  // 1. Keep only ONE stats block (the last one, below Welcome)
+  const blocks = document.querySelectorAll("#tyagog-stats");
+  blocks.forEach(function(b, i){
+    if (i < blocks.length - 1) b.remove();
+  });
+
+  // 2. Force rings/charts open, no dropdown clicking
+  document.querySelectorAll("#tyagog-stats details").forEach(function(d){
+    d.open = true;
+    const s = d.querySelector("summary");
+    if (s) s.style.listStyle = "none";
+  });
+
+  // 3. Gold handle on the divider
+  if (document.getElementById("sidebar-handle")) return;
+  let sidebar = null;
+  document.querySelectorAll("div, aside, nav").forEach(function(el){
+    const t = el.textContent || "";
+    if (t.includes("TYAGOG") && t.includes("Dashboard") &&
+        t.includes("Gallery") && t.includes("Profile") && !t.includes("WELCOME")){
+      if (!sidebar || t.length < sidebar.textContent.length) sidebar = el;
+    }
+  });
+  if (!sidebar) return;
+
+  const handle = document.createElement("div");
+  handle.id = "sidebar-handle";
+  handle.style.cssText = "position:fixed;top:55%;z-index:1000;width:26px;height:64px;" +
+    "background:#d4af37;color:#080d18;border-radius:0 14px 14px 0;display:flex;" +
+    "align-items:center;justify-content:center;font-size:20px;font-weight:800;" +
+    "cursor:ew-resize;touch-action:none;box-shadow:2px 0 10px rgba(0,0,0,.5)";
+  document.body.appendChild(handle);
+
+  function place(){
+    const hidden = sidebar.style.display === "none";
+    handle.style.left = hidden ? "0" : sidebar.getBoundingClientRect().right + "px";
+    handle.textContent = hidden ? "›" : "‹";
+  }
+  function setSidebar(show){
+    sidebar.style.display = show ? "" : "none";
+    place();
+  }
+  place();
+
+  let startX = null, moved = false;
+  handle.addEventListener("pointerdown", function(e){
+    startX = e.clientX; moved = false;
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove", function(e){
+    if (startX === null) return;
+    if (Math.abs(e.clientX - startX) > 30) moved = true;
+    if (e.clientX < startX - 40) setSidebar(false);
+    if (e.clientX > startX + 40) setSidebar(true);
+  });
+  handle.addEventListener("pointerup", function(){
+    if (!moved) setSidebar(sidebar.style.display === "none");
+    startX = null;
+  });
+}, 700);
