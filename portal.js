@@ -835,7 +835,7 @@ function canManageMoney(){
   return currentMember && (isMD() || hasPosition('FA'));
 }
 
-async function payDebt(id, amount) {
+window.payDebt = async function(id, amount) {
   let email = currentMember && currentMember.email;
   if (!email) {
     const { data } = await supabaseClient.auth.getUser();
@@ -857,7 +857,7 @@ async function payDebt(id, amount) {
     onClose: function () {}
   });
   handler.openIframe();
-}
+};
 async function renderFinancials(){
   const body = document.getElementById('panel-body');
   if (!body || !currentMember) return;
