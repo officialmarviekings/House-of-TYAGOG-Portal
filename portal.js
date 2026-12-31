@@ -771,3 +771,272 @@ document.getElementById("logout-button").addEventListener("click", async functio
     if (member) showDashboard(member);
   }
 })();
+let permVoiceRecorder = null;
+let permVoiceChunks = [];
+let permVoiceBlob = null;
+let permMembers = [];
+const originalRenderAttendance = renderAttendance;
+renderAttendance = async function(){
+  await originalRenderAttendance();
+  injectPermissionUI();
+};
+const originalSaveAttendance = saveAttendance;
+saveAttendance = async function(member, session, isLate, approvalStatus){
+  if (isLate && approvalStatus === "approved"){
+    const today = new Date(); today.setHours(0,0,0,0);
+    const key = dateKey(today) + "-" + session.key;
+    const { data } = await supabaseClient.from("permissions").select("*")
+      .eq("member_id", member.id).eq("meeting_key", key)
+      .eq("permission_type", "late").eq("status", "approved");
+    if (data && data.length){
+      const result = await originalSaveAttendance(member, session, false, approvalStatus);
+      if (!result) alert("Your late permission was approved, so no late fee.");
+      return result;
+    }
+  }
+  return originalSaveAttendance(member, session, isLate, approvalStatus);
+};
+async function injectPermissionUI(){
+  const body = document.getElementById("panel-body-attendance");
+  if (!body || !currentMember) return;
+  const now = new Date();
+  const today = new Date(now); today.setHours(0,0,0,0);
+  const todays = sessionsOn(today);
+  const { data: members } = await supabaseClient.from("members")
+    .select("id,full_name,positions,phone,email,classification")
+    .eq("status","active").order("full_name", {ascending:true});
+  permMembers = members || [];
+  const canSubmitForOthers = hasPosition("GS") || isMD();
+  const nameOptions = permMembers.map(function(m){
+    const sel = m.id === currentMember.id ? " selected" : "";
+    return `<option value="${m.id}"${sel}>${esc(m.full_name)}</option>`;
+  }).join("");
+  const meetingOptions = todays.map(function(s){
+    return `<option value="${s.key}">${esc(s.title)}</option>`;
+  }).join("");
+  let html = `<div id="permission-box" style="margin:20px 0">`;
+  if (todays.length){
+    html += `<button onclick="togglePermissionForm()">🙏 Seek Permission</button>
+    <div id="permission-form" style="display:none">
+    <label>Full Name</label>
+    <select id="perm-member" ${canSubmitForOthers ? "" : "disabled"} onchange="fillPermissionMember()">${nameOptions}</select>
+    ${canSubmitForOthers ? "<p>As GS/MD, you may submit for another member.</p>" : ""}
+    <label>Date</label>
+    <input id="perm-date" value="${now.toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long", year:"numeric"})}" disabled>
+    <label>Time</label>
+    <input id="perm-time" value="${now.toLocaleTimeString("en-GB", {hour:"numeric", minute:"2-digit"})}" disabled>
+    <label>Position</label>
+    <input id="perm-position" disabled>
+    <label>Meeting</label>
+    <select id="perm-meeting">${meetingOptions}</select>
+    <label>Permission For</label>
+    <select id="perm-type">
+    <option value="absence">Absence</option>
+    <option value="late">Late Arrival</option>
+    </select>
+    <label>Details</label>
+    <textarea id="perm-details" rows="4" placeholder="Why will you be absent or late?"></textarea>
+    <button type="button" id="perm-voice-button" onclick="togglePermVoice()">🎤 Record Voice Note Instead</button>
+    <p class="message" id="perm-voice-status"></p>
+    <label>Photograph (compulsory)</label>
+    <input type="file" id="perm-photo" accept="image/*" capture="environment">
+    <label>Phone Number</label>
+    <input id="perm-phone">
+    <label>Email Address</label>
+    <input id="perm-email" type="email">
+    <button onclick="submitPermission()">Submit to MD</button>
+    <p class="message" id="perm-message"></p>
+    </div>`;
+  } else {
+    html += `<p>Seek Permission appears on meeting days.</p>`;
+  }
+  html += `<div id="perm-md-queue"></div><div id="perm-my-list"></div></div>`;
+  body.insertAdjacentHTML("afterbegin", html);
+  if (todays.length) fillPermissionMember();
+  loadPermissionLists();
+}
+function togglePermissionForm(){
+  const form = document.getElementById("permission-form");
+  form.style.display = form.style.display === "none" ? "block" : "none";
+}
+function fillPermissionMember(){
+  const id = document.getElementById("perm-member").value;
+  const m = permMembers.find(function(x){ return x.id === id; }) || currentMember;
+  document.getElementById("perm-position").value =
+    (m.positions || []).join(", ") || "Floor Member";
+  document.getElementById("perm-phone").value = m.phone || "";
+  document.getElementById("perm-email").value = m.email || "";
+}
+async function togglePermVoice(){
+  const button = document.getElementById("perm-voice-button");
+  const status = document.getElementById("perm-voice-status");
+  if (permVoiceRecorder && permVoiceRecorder.state === "recording"){
+    permVoiceRecorder.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    permVoiceChunks = [];
+    permVoiceBlob = null;
+    permVoiceRecorder = new MediaRecorder(stream);
+    permVoiceRecorder.ondataavailable = function(e){
+      if (e.data.size) permVoiceChunks.push(e.data);
+    };
+    permVoiceRecorder.onstop = function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      permVoiceBlob = new Blob(permVoiceChunks, {type: permVoiceRecorder.mimeType});
+      button.textContent = "🎤 Record Voice Note Again";
+      status.textContent = "Voice note recorded. ✅";
+      status.className = "message success";
+    };
+    permVoiceRecorder.start();
+    button.textContent = "⏹️ Stop Recording";
+    status.textContent = "Recording...";
+    status.className = "message";
+  } catch (e) {
+    alert("Microphone not available: " + e.message);
+  }
+}
+async function submitPermission(){
+  const msg = document.getElementById("perm-message");
+  const memberId = document.getElementById("perm-member").value;
+  const member = permMembers.find(function(m){ return m.id === memberId; });
+  const meetingKeyPart = document.getElementById("perm-meeting").value;
+  const type = document.getElementById("perm-type").value;
+  const details = document.getElementById("perm-details").value.trim();
+  const photo = document.getElementById("perm-photo").files[0];
+  const phone = document.getElementById("perm-phone").value.trim();
+  const email = document.getElementById("perm-email").value.trim();
+  if (!photo){
+    msg.textContent = "A photograph is compulsory.";
+    msg.className = "message error";
+    return;
+  }
+  if (!details && !permVoiceBlob){
+    msg.textContent = "Write the details or record a voice note.";
+    msg.className = "message error";
+    return;
+  }
+  msg.textContent = "Submitting..."; msg.className = "message";
+  const today = new Date(); today.setHours(0,0,0,0);
+  const session = sessionsOn(today).find(function(s){ return s.key === meetingKeyPart; });
+  const photoPath = memberId + "-" + Date.now() + "." + photo.name.split(".").pop();
+  const { error: photoError } = await supabaseClient.storage
+    .from("permission-photos").upload(photoPath, photo);
+  if (photoError){
+    msg.textContent = "Photo upload failed: " + photoError.message;
+    msg.className = "message error";
+    return;
+  }
+  const photoUrl = supabaseClient.storage.from("permission-photos")
+    .getPublicUrl(photoPath).data.publicUrl;
+  let voiceUrl = null;
+  if (permVoiceBlob){
+    const voicePath = memberId + "-voice-" + Date.now() + ".webm";
+    const { error: voiceError } = await supabaseClient.storage
+      .from("permission-photos").upload(voicePath, permVoiceBlob);
+    if (voiceError){
+      msg.textContent = "Voice upload failed: " + voiceError.message;
+      msg.className = "message error";
+      return;
+    }
+    voiceUrl = supabaseClient.storage.from("permission-photos")
+      .getPublicUrl(voicePath).data.publicUrl;
+  }
+  const { error } = await supabaseClient.from("permissions").insert({
+    member_id: memberId,
+    submitted_by_id: currentMember.id,
+    submitted_by_name: currentMember.full_name,
+    meeting_key: dateKey(today) + "-" + meetingKeyPart,
+    meeting_title: session ? session.title : meetingKeyPart,
+    meeting_date: dateKey(today),
+    positions: (member.positions || []).join(", ") || "Floor Member",
+    permission_type: type,
+    details: details || null,
+    voice_url: voiceUrl,
+    photo_url: photoUrl,
+    phone: phone,
+    email: email,
+    status: "pending"
+  });
+  if (error){
+    msg.textContent = "Failed: " + error.message;
+    msg.className = "message error";
+    return;
+  }
+  msg.textContent = "Submitted to the MD. You will see the decision here.";
+  msg.className = "message success";
+  permVoiceBlob = null;
+  loadPermissionLists();
+}
+function permissionCard(p, showName){
+  const member = permMembers.find(function(m){ return m.id === p.member_id; });
+  const when = new Date(p.requested_at).toLocaleString("en-GB",
+    {day:"numeric", month:"long", hour:"numeric", minute:"2-digit"});
+  const statusColor = p.status === "approved" ? "#b7e332"
+    : p.status === "disapproved" ? "#ff9aa2" : "#EBD58A";
+  return `<div style="border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:14px;margin:12px 0">
+    ${showName ? `<strong style="color:#fff">${esc(member ? member.full_name : "Member")}</strong><br>` : ""}
+    <strong style="color:${statusColor}">${esc(p.status.toUpperCase())}</strong> |
+    ${p.permission_type === "absence" ? "Absence" : "Late Arrival"}<br>
+    ${esc(p.meeting_title)}<br>
+    <span style="font-size:13px;color:#8fa3c8">Requested ${when} | ${esc(p.positions)} | Submitted by ${esc(p.submitted_by_name)}</span>
+    ${p.details ? `<div style="white-space:pre-wrap;margin-top:8px">${esc(p.details)}</div>` : ""}
+    ${p.voice_url ? `<audio controls src="${p.voice_url}" style="width:100%;margin-top:8px"></audio>` : ""}
+    ${p.photo_url ? `<img src="${p.photo_url}" style="width:100%;border-radius:12px;margin-top:8px">` : ""}
+    <div style="font-size:13px;margin-top:8px">${esc(p.phone)} | ${esc(p.email)}</div>
+    ${p.md_message ? `<div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.15);padding-top:8px"><strong style="color:#EBD58A">MD:</strong> ${esc(p.md_message)}</div>` : ""}
+  </div>`;
+}
+async function loadPermissionLists(){
+  const myBox = document.getElementById("perm-my-list");
+  const mdBox = document.getElementById("perm-md-queue");
+  if (!myBox || !currentMember) return;
+  const { data: mine } = await supabaseClient.from("permissions").select("*")
+    .eq("member_id", currentMember.id)
+    .order("created_at", {ascending:false}).limit(20);
+  myBox.innerHTML = `<h3 style="color:#fff;margin:24px 0 8px">My Permissions</h3>` +
+    ((mine && mine.length)
+      ? mine.map(function(p){ return permissionCard(p, false); }).join("")
+      : `<p>No permission requests yet.</p>`);
+  if (!isMD() || !mdBox) return;
+  const { data: pending } = await supabaseClient.from("permissions").select("*")
+    .eq("status", "pending").order("created_at", {ascending:true});
+  mdBox.innerHTML = `<h3 style="color:#EBD58A;margin:24px 0 8px">⏳ Permission Requests for MD (${(pending || []).length})</h3>` +
+    ((pending && pending.length) ? pending.map(function(p){
+      return permissionCard(p, true) +
+        `<label>Message to Member</label>
+        <textarea id="perm-md-message-${p.id}" rows="2" placeholder="Your message..."></textarea>
+        <button class="save" onclick="decidePermission('${p.id}','approved')">Approve</button>
+        <button class="reject" onclick="decidePermission('${p.id}','disapproved')">Disapprove</button>`;
+    }).join("") : `<p>No pending permission requests.</p>`);
+}
+async function decidePermission(id, decision){
+  if (!isMD()){ alert("Only the MD can decide permissions."); return; }
+  const message = document.getElementById("perm-md-message-" + id).value.trim();
+  if (!message){ alert("Write a message to the member first."); return; }
+  const { data: p } = await supabaseClient.from("permissions")
+    .select("*").eq("id", id).single();
+  if (!p) return;
+  const { error } = await supabaseClient.from("permissions").update({
+    status: decision, md_message: message,
+    decided_at: new Date().toISOString()
+  }).eq("id", id);
+  if (error){ alert("Failed: " + error.message); return; }
+  if (decision === "disapproved" && p.permission_type === "absence"){
+    const member = permMembers.find(function(m){ return m.id === p.member_id; });
+    const fine = member && member.classification === "EXE" ? 500 : 250;
+    await supabaseClient.from("debts").insert({
+      member_id: p.member_id,
+      title: "Absence fine: " + p.meeting_title,
+      amount: fine, note: p.meeting_date,
+      created_by: "Permission System", approval_status: "approved"
+    });
+    alert("Disapproved. Absence fine of ₦" + fine + " added to Financials.");
+  } else if (decision === "disapproved" && p.permission_type === "late"){
+    alert("Disapproved. If the member arrives late, the late fee will be added.");
+  } else {
+    alert("Approved. The member will see your message.");
+  }
+  loadPermissionLists();
+}
