@@ -1096,3 +1096,120 @@ renderFinancials = async function(){
     }).join("");
   body.appendChild(box);
 };
+// ===== Confirm Private Payment =====
+const prevRenderFinancials2 = renderFinancials;
+renderFinancials = async function(){
+  await prevRenderFinancials2();
+  const body = document.getElementById("panel-body-financials");
+  if (!body || !currentMember) return;
+  const { data: debts } = await supabaseClient.from("debts").select("*")
+    .eq("member_id", currentMember.id).eq("status","unpaid")
+    .eq("approval_status","approved");
+  const box = document.createElement("div");
+  let html = `<h3 style="color:#fff;margin:26px 0 8px">🧾 Paid the FA Privately?</h3>`;
+  if (debts && debts.length){
+    html += `<label>What did you pay for?</label><select id="claim-debt">` +
+      debts.map(function(d){
+        return `<option value="${d.id}">${esc(d.title)} - ${money(d.amount)}</option>`;
+      }).join("") + `</select>
+      <label>Date of Payment</label><input type="date" id="claim-date">
+      <label>Amount Paid (₦)</label><input type="number" id="claim-amount" min="1">
+      <label>How did you pay?</label><select id="claim-method">
+      <option>Bank Transfer</option><option>Cash</option>
+      <option>POS</option><option>USSD</option><option>Other</option></select>
+      <label>Receipt</label><input type="file" id="claim-receipt" accept="image/*">
+      <button onclick="submitClaim()">Submit for FA / MD Approval</button>
+      <p class="message" id="claim-message"></p>`;
+  } else {
+    html += `<p>You have no unpaid debts to confirm.</p>`;
+  }
+  const { data: mine } = await supabaseClient.from("payment_claims").select("*")
+    .eq("member_id", currentMember.id).order("created_at",{ascending:false}).limit(10);
+  if (mine && mine.length){
+    html += `<h3 style="color:#fff;margin:22px 0 8px">My Payment Confirmations</h3>` +
+      mine.map(function(c){
+        const col = c.status==="approved" ? "#b7e332" : c.status==="rejected" ? "#ff9aa2" : "#EBD58A";
+        return `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)">${money(c.amount)} | ${esc(c.method)} | ${esc(c.paid_on)} | <strong style="color:${col}">${esc(c.status.toUpperCase())}</strong></div>`;
+      }).join("");
+  }
+  if (canManageMoney()){
+    const { data: pending } = await supabaseClient.from("payment_claims").select("*")
+      .eq("status","pending").order("created_at",{ascending:true});
+    if (pending && pending.length){
+      const { data: members } = await supabaseClient.from("members")
+        .select("id,full_name").eq("status","active");
+      const names = {};
+      (members||[]).forEach(function(m){ names[m.id]=m.full_name; });
+      html += `<h3 style="color:#EBD58A;margin:26px 0 8px">⏳ Payment Confirmations to Approve (${pending.length})</h3>` +
+        pending.map(function(c){
+          return `<div style="border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:14px;margin:12px 0">
+            <strong style="color:#fff">${esc(names[c.member_id]||"Member")}</strong><br>
+            ${money(c.amount)} | ${esc(c.method)} | Paid ${esc(c.paid_on)}
+            ${c.receipt_url ? `<img src="${c.receipt_url}" style="width:100%;border-radius:12px;margin-top:8px">` : ""}
+            <button class="save" onclick="decideClaim('${c.id}','approved')">Approve</button>
+            <button class="reject" onclick="decideClaim('${c.id}','rejected')">Reject</button></div>`;
+        }).join("");
+    }
+  }
+  box.innerHTML = html;
+  body.appendChild(box);
+};
+async function submitClaim(){
+  const msg = document.getElementById("claim-message");
+  const debtId = document.getElementById("claim-debt").value;
+  const date = document.getElementById("claim-date").value;
+  const amount = Number(document.getElementById("claim-amount").value);
+  const method = document.getElementById("claim-method").value;
+  const file = document.getElementById("claim-receipt").files[0];
+  if (!date || !amount || !file){
+    msg.textContent = "Fill the date, amount, and attach the receipt.";
+    msg.className = "message error"; return;
+  }
+  msg.textContent = "Submitting..."; msg.className = "message";
+  const path = currentMember.id + "-" + Date.now() + "." + file.name.split(".").pop();
+  const { error: upErr } = await supabaseClient.storage
+    .from("receipts").upload(path, file);
+  if (upErr){
+    msg.textContent = "Receipt upload failed: " + upErr.message;
+    msg.className = "message error"; return;
+  }
+  const url = supabaseClient.storage.from("receipts").getPublicUrl(path).data.publicUrl;
+  const { error } = await supabaseClient.from("payment_claims").insert({
+    member_id: currentMember.id, debt_id: debtId, amount: amount,
+    paid_on: date, method: method, receipt_url: url, status: "pending"
+  });
+  if (error){
+    msg.textContent = "Failed: " + error.message;
+    msg.className = "message error"; return;
+  }
+  alert("Submitted. The FA or MD will confirm it.");
+  renderFinancials();
+}
+async function decideClaim(id, decision){
+  if (!canManageMoney()){ alert("Only the FA and MD can approve."); return; }
+  const { data: c } = await supabaseClient.from("payment_claims")
+    .select("*").eq("id", id).single();
+  if (!c) return;
+  await supabaseClient.from("payment_claims")
+    .update({status: decision}).eq("id", id);
+  if (decision === "approved" && c.debt_id){
+    const { data: d } = await supabaseClient.from("debts")
+      .select("*").eq("id", c.debt_id).single();
+    if (d){
+      const paid = Number(d.amount_paid || 0) + Number(c.amount);
+      await supabaseClient.from("debts").update({
+        amount_paid: paid,
+        status: paid >= Number(d.amount) ? "paid" : "unpaid",
+        paid_at: paid >= Number(d.amount) ? new Date().toISOString() : null
+      }).eq("id", d.id);
+      await supabaseClient.from("payments").insert({
+        member_id: c.member_id, debt_id: d.id,
+        category: d.category || "Obligations", amount: c.amount,
+        fee: 0, reference: "CLAIM-" + c.id.slice(0,8),
+        status: "success", channel: c.method
+      });
+    }
+  }
+  alert(decision === "approved" ? "Approved. Debt updated." : "Rejected.");
+  renderFinancials();
+}
