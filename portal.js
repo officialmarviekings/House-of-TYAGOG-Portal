@@ -1833,3 +1833,76 @@ messageMember = function(id, name){
   showPage("chat");
   setTimeout(function(){ openConversation("dm", id, name); }, 300);
 };
+// ===== Cloudinary Upload + Chat Media =====
+async function uploadToCloudinary(file){
+  const presets = ["tyagog-unsigned", "ml_default"];
+  for (const preset of presets){
+    const form = new FormData();
+    form.append("file", file);
+    form.append("upload_preset", preset);
+    form.append("folder", "tyagog");
+    const res = await fetch("https://api.cloudinary.com/v1_1/diakbcw8q/auto/upload",
+      { method: "POST", body: form });
+    const data = await res.json();
+    if (data.secure_url) return data;
+  }
+  throw new Error("Upload failed. Preset not ready.");
+}
+
+const prevOpenConversation = openConversation;
+openConversation = function(type, id, name){
+  prevOpenConversation(type, id, name);
+  const input = document.getElementById("chat-input");
+  const attach = document.createElement("label");
+  attach.innerHTML = "📎";
+  attach.style.cssText = "font-size:22px;cursor:pointer;padding:6px";
+  attach.innerHTML += `<input type="file" accept="image/*,video/*,audio/*" style="display:none"
+    onchange="sendChatMedia(this.files[0])">`;
+  input.parentNode.insertBefore(attach, input);
+};
+async function sendChatMedia(file){
+  if (!file || !activeChat) return;
+  const box = document.getElementById("chat-messages");
+  box.innerHTML += `<p class="message">Uploading ${esc(file.name)}...</p>`;
+  box.scrollTop = box.scrollHeight;
+  try {
+    const up = await uploadToCloudinary(file);
+    const kind = up.resource_type === "video"
+      ? (file.type.startsWith("audio") ? "audio" : "video") : "image";
+    const payload = "[media]" + kind + "|" + up.secure_url;
+    if (activeChat.type === "dm"){
+      await supabaseClient.from("direct_messages").insert({
+        sender_id: currentMember.id, receiver_id: activeChat.id,
+        sender_name: currentMember.full_name, body: payload
+      });
+    } else {
+      await supabaseClient.from("chat_messages").insert({
+        member_id: currentMember.id, sender_name: currentMember.full_name, body: payload
+      });
+    }
+    loadChatMessages();
+  } catch(e){
+    alert(e.message);
+    loadChatMessages();
+  }
+}
+const prevLoadChatMessages = loadChatMessages;
+loadChatMessages = async function(){
+  await prevLoadChatMessages();
+  const box = document.getElementById("chat-messages");
+  if (!box) return;
+  box.querySelectorAll("div").forEach(function(el){
+    if (el.children.length) return;
+    const t = el.textContent;
+    if (!t.includes("[media]")) return;
+    const match = t.match(/\[media\](image|video|audio)\|(\S+)/);
+    if (!match) return;
+    const kind = match[1], url = match[2];
+    if (kind === "image")
+      el.innerHTML = `<img src="${url}" style="width:100%;max-width:260px;border-radius:12px;display:block">`;
+    if (kind === "video")
+      el.innerHTML = `<video src="${url}" controls style="width:100%;max-width:260px;border-radius:12px;display:block"></video>`;
+    if (kind === "audio")
+      el.innerHTML = `<audio src="${url}" controls style="width:230px;display:block"></audio>`;
+  });
+};
