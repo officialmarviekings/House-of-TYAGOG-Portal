@@ -2538,3 +2538,55 @@ setInterval(function(){
     stats.style.setProperty("opacity", "1", "important");
   }
 }, 150);
+// ===== Stabilizer: One Controller, Proper Icons =====
+for (let i = 1; i < 10000; i++){ clearInterval(i); }
+
+const SECTION_ICONS = {
+  "FINANCIALS": "M21 7H5a2 2 0 0 1 0-4h14v4 M3 5v14a2 2 0 0 0 2 2h16v-10H5a2 2 0 0 1-2-2",
+  "DATA": "M4 20V10 M10 20V4 M16 20v-7 M22 20H2",
+  "EVENTS": "M5 5h14v16H5z M5 10h14 M9 3v4 M15 3v4",
+  "SPIRITUAL": "M12 21c-4-3-7-6-7-10a7 7 0 0 1 14 0c0 4-3 7-7 10z M12 3v18"
+};
+function blueIcon(path){
+  return "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' " +
+    "stroke='#38bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' " +
+    "style='vertical-align:-3px;margin-right:8px'><path d='" + path + "'/></svg>";
+}
+
+setInterval(function(){
+  // Keep one stats block
+  const blocks = document.querySelectorAll("#tyagog-stats");
+  blocks.forEach(function(b, i){ if (i < blocks.length - 1) b.remove(); });
+  const stats = document.getElementById("tyagog-stats");
+  if (stats){
+    stats.style.display = "block";
+    stats.querySelectorAll("details").forEach(function(d){ d.open = true; });
+
+    // Proper blue icon per section, replace star/emoji
+    stats.querySelectorAll("summary, div").forEach(function(el){
+      const t = el.textContent.trim().toUpperCase();
+      for (const name in SECTION_ICONS){
+        if (t === name || t.endsWith(name) && t.length < name.length + 4){
+          if (!el.dataset.iconDone){
+            el.dataset.iconDone = "1";
+            el.innerHTML = blueIcon(SECTION_ICONS[name]) + name;
+          }
+        }
+      }
+    });
+  }
+
+  // Hide ONLY the small old ₦200 card, never a big container
+  document.querySelectorAll("div, section").forEach(function(el){
+    if (el.closest("#tyagog-stats")) return;
+    const t = el.textContent || "";
+    if (t.includes("Collected") && t.includes("This Month") &&
+        t.includes("Active Members") && t.length < 300){
+      el.style.display = "none";
+    }
+  });
+
+  // No gold handle
+  const handle = document.getElementById("sidebar-handle");
+  if (handle) handle.style.display = "none";
+}, 1000);
