@@ -1933,3 +1933,37 @@ uploadToCloudinary = async function(file){
     resource_type: ready.type.startsWith("image/") ? "image" : "video"
   };
 };
+// ===== Media Render Fix =====
+const prevLoadChatMessages2 = loadChatMessages;
+loadChatMessages = async function(){
+  await prevLoadChatMessages2();
+  const box = document.getElementById("chat-messages");
+  if (!box) return;
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  while (walker.nextNode()){
+    if (walker.currentNode.textContent.includes("[media]"))
+      hits.push(walker.currentNode);
+  }
+  hits.forEach(function(node){
+    const match = node.textContent.match(/\[media\](image|video|audio)\|(\S+)/);
+    if (!match) return;
+    const kind = match[1], url = match[2];
+    let el;
+    if (kind === "image"){
+      el = document.createElement("img");
+      el.src = url;
+      el.style.cssText = "width:100%;max-width:260px;border-radius:12px;display:block";
+      el.onclick = function(){ window.open(url, "_blank"); };
+    } else if (kind === "video"){
+      el = document.createElement("video");
+      el.src = url; el.controls = true;
+      el.style.cssText = "width:100%;max-width:260px;border-radius:12px;display:block";
+    } else {
+      el = document.createElement("audio");
+      el.src = url; el.controls = true;
+      el.style.cssText = "width:230px;display:block";
+    }
+    node.parentNode.replaceChild(el, node);
+  });
+};
