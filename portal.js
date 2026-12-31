@@ -2590,3 +2590,28 @@ setInterval(function(){
   const handle = document.getElementById("sidebar-handle");
   if (handle) handle.style.display = "none";
 }, 1000);
+// ===== Restore Right Side =====
+setInterval(function(){
+  // Unhide everything except the gold handle
+  document.querySelectorAll("div, section, main, article").forEach(function(el){
+    if (el.id === "sidebar-handle") return;
+    if (el.style.display === "none" && el.textContent.includes("WELCOME")){
+      el.style.setProperty("display", "block", "important");
+    }
+    if (el.style.visibility === "hidden" && el.textContent.includes("WELCOME")){
+      el.style.setProperty("visibility", "visible", "important");
+    }
+    if (el.style.opacity === "0" && el.textContent.includes("WELCOME")){
+      el.style.setProperty("opacity", "1", "important");
+    }
+  });
+
+  // If stats never built, build them now
+  if (!document.getElementById("tyagog-stats") &&
+      typeof buildStats === "function"){
+    try { statsBuilding = false; } catch(e){}
+    buildStats();
+  }
+  const stats = document.getElementById("tyagog-stats");
+  if (stats) stats.style.setProperty("display", "block", "important");
+}, 800);
