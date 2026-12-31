@@ -1906,3 +1906,30 @@ loadChatMessages = async function(){
       el.innerHTML = `<audio src="${url}" controls style="width:230px;display:block"></audio>`;
   });
 };
+// ===== Supabase Storage Upload (replaces Cloudinary) =====
+async function compressImage(file){
+  if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.8));
+  return new File([blob], "photo.jpg", { type: "image/jpeg" });
+}
+uploadToCloudinary = async function(file){
+  if (file.type.startsWith("video/") && file.size > 25 * 1024 * 1024)
+    throw new Error("Video too big. Max 25MB for now.");
+  const ready = await compressImage(file);
+  const ext = (ready.name.split(".").pop() || "bin").toLowerCase();
+  const path = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+  const { error } = await supabaseClient.storage
+    .from("tyagog-media").upload(path, ready, { contentType: ready.type });
+  if (error) throw new Error(error.message);
+  const { data } = supabaseClient.storage.from("tyagog-media").getPublicUrl(path);
+  return {
+    secure_url: data.publicUrl,
+    resource_type: ready.type.startsWith("image/") ? "image" : "video"
+  };
+};
