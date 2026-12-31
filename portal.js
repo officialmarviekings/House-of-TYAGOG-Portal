@@ -2630,3 +2630,16 @@ setTimeout(function(){
     " | Page text length: " + document.body.textContent.length;
   document.body.appendChild(box);
 }, 3000);
+// ===== Diagnostic 2 =====
+setTimeout(function(){
+  const text = document.body.textContent;
+  const lower = text.toLowerCase();
+  const i = lower.indexOf("welcome");
+  const j = lower.indexOf("active members");
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;" +
+    "background:#fff;color:#000;padding:14px;border-radius:12px;font-size:13px;line-height:1.6;word-break:break-word";
+  box.textContent = "welcome at: " + i + " | active members at: " + j +
+    " | around welcome: " + (i >= 0 ? text.slice(i, i + 120) : "NOT FOUND");
+  document.body.appendChild(box);
+}, 3000);
