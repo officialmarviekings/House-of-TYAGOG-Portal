@@ -1246,3 +1246,66 @@ async function decideClaim(id, decision){
   `;
   document.head.appendChild(style);
 })();
+// ===== Dashboard Stats + Menu Tiles =====
+(function(){
+  const style = document.createElement("style");
+  style.textContent = `
+    #menu-grid{display:grid !important;grid-template-columns:1fr 1fr !important;gap:12px !important;}
+    #menu-grid button{background:linear-gradient(160deg,#0d2145,#081630) !important;
+      color:#fff !important;border:1px solid rgba(235,213,138,.25) !important;
+      border-radius:16px !important;padding:20px 10px !important;margin:0 !important;
+      font-size:15px !important;}
+    #menu-grid button:active{border-color:#EBD58A !important;}
+    .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
+    .stat-card{background:linear-gradient(160deg,#0d2145,#081630);
+      border:1px solid rgba(235,213,138,.25);border-radius:16px;padding:18px;}
+    .stat-num{font-size:34px;font-weight:700;color:#fff;line-height:1;}
+    .stat-label{color:#8fa3c8;font-size:13px;margin-top:6px;}
+    .ring{width:110px;height:110px;border-radius:50%;margin:auto;
+      display:flex;align-items:center;justify-content:center;}
+    .ring-inner{width:86px;height:86px;border-radius:50%;background:#0a1830;
+      display:flex;align-items:center;justify-content:center;
+      font-size:24px;font-weight:700;color:#EBD58A;}
+  `;
+  document.head.appendChild(style);
+})();
+async function buildDashboardStats(){
+  const grid = document.getElementById("menu-grid");
+  if (!grid || !currentMember || document.getElementById("dash-stats")) return;
+  const box = document.createElement("div");
+  box.id = "dash-stats";
+  box.className = "panel";
+  box.innerHTML = "Loading House numbers...";
+  grid.parentNode.insertBefore(box, grid);
+  const { data: members } = await supabaseClient.from("members")
+    .select("id").eq("status","active");
+  const { data: debts } = await supabaseClient.from("debts").select("*")
+    .eq("approval_status","approved");
+  const totalDebt = (debts||[]).reduce(function(s,d){ return s+Number(d.amount); },0);
+  const paidDebt = (debts||[]).reduce(function(s,d){
+    return s + (d.status==="paid" ? Number(d.amount) : Number(d.amount_paid||0));
+  },0);
+  const pct = totalDebt ? Math.round(paidDebt/totalDebt*100) : 100;
+  const monthStart = new Date(); monthStart.setDate(1);
+  const { data: pays } = await supabaseClient.from("payments").select("*")
+    .eq("status","success").gte("created_at", monthStart.toISOString());
+  const collected = (pays||[]).reduce(function(s,p){ return s+Number(p.amount); },0);
+  const { data: att } = await supabaseClient.from("attendance").select("session_key")
+    .gte("session_date", monthStart.toISOString().slice(0,10));
+  const meetings = new Set((att||[]).map(function(a){ return a.session_key; })).size;
+  box.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center">
+      <div><div class="stat-num">${(members||[]).length}</div>
+      <div class="stat-label">Active Members of the House</div></div>
+      <div><div class="ring" style="background:conic-gradient(#EBD58A ${pct*3.6}deg, rgba(255,255,255,.12) 0deg)">
+      <div class="ring-inner">${pct}%</div></div>
+      <div class="stat-label" style="text-align:center">Debts Cleared</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num">${meetings}</div>
+      <div class="stat-label">Meetings Held This Month</div></div>
+      <div class="stat-card"><div class="stat-num" style="font-size:26px">${money(collected)}</div>
+      <div class="stat-label">Collected This Month</div></div>
+    </div>`;
+}
+setInterval(buildDashboardStats, 1500);
