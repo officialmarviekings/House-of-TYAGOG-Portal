@@ -2320,3 +2320,52 @@ setInterval(function(){
     startX = null;
   });
 }, 700);
+// ===== Blue Icons + Content Stretch Fix =====
+const BLUE_ICONS = {
+  "Financials": "<svg width='20' height='20' viewBox='0 0 24 24' fill='#38bdf8' style='vertical-align:-3px'><path d='M21 7H5a1 1 0 0 1 0-2h14V3H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-4 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z'/></svg>",
+  "Data": "<svg width='20' height='20' viewBox='0 0 24 24' fill='#38bdf8' style='vertical-align:-3px'><path d='M5 20h3V10H5v10zm5.5 0h3V4h-3v16zM16 20h3v-7h-3v7z'/></svg>",
+  "Events": "<svg width='20' height='20' viewBox='0 0 24 24' fill='#38bdf8' style='vertical-align:-3px'><path d='M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z'/></svg>",
+  "Spiritual": "<svg width='20' height='20' viewBox='0 0 24 24' fill='#38bdf8' style='vertical-align:-3px'><path d='M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4.2 2.6 5.6L12 22l4.4-7.4C17.8 13.2 19 11.4 19 9a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z'/></svg>"
+};
+
+setInterval(function(){
+  // 1. Swap emoji headings for blue icons
+  document.querySelectorAll("#tyagog-stats summary, #tyagog-stats div").forEach(function(el){
+    if (el.children.length > 0) return;
+    const t = el.textContent.trim();
+    for (const key in BLUE_ICONS){
+      if (t.endsWith(key) && t.length < key.length + 4 && !el.dataset.iconDone){
+        el.dataset.iconDone = "1";
+        el.innerHTML = BLUE_ICONS[key] + " " + t.replace(/^[^\w]+/, "");
+      }
+    }
+  });
+
+  // 2. Stretch content when sidebar is collapsed, restore when back
+  let sidebar = null;
+  document.querySelectorAll("div, aside, nav").forEach(function(el){
+    const t = el.textContent || "";
+    if (t.includes("TYAGOG") && t.includes("Dashboard") &&
+        t.includes("Gallery") && t.includes("Profile") && !t.includes("WELCOME")){
+      if (!sidebar || t.length < sidebar.textContent.length) sidebar = el;
+    }
+  });
+  const stats = document.getElementById("tyagog-stats");
+  if (!sidebar || !stats) return;
+  const collapsed = sidebar.style.display === "none";
+
+  let node = stats;
+  while (node && node !== document.body){
+    if (collapsed){
+      if (!node.dataset.origStyle) node.dataset.origStyle = node.getAttribute("style") || "";
+      node.style.marginLeft = "0";
+      node.style.width = "100%";
+      node.style.maxWidth = "100%";
+      node.style.boxSizing = "border-box";
+    } else if (node.dataset.origStyle !== undefined){
+      node.setAttribute("style", node.dataset.origStyle);
+      delete node.dataset.origStyle;
+    }
+    node = node.parentElement;
+  }
+}, 700);
