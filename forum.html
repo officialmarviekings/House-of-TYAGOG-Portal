@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discussion Forum | House of TYAGOG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--deep:#080D18;--royal:#111D32;--mid:#172943;--gold:#D4AF37;--light-gold:#EBD58A;--blue:#3B82F6;--text:#dbe4f3;--red:#ff9aa2;--green:#b7e332}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Manrope',sans-serif;background:var(--deep);color:#fff;padding:32px 20px 60px}
+.wrap{max-width:820px;margin:auto}
+.eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+h1{font-family:'Cinzel',serif;font-size:clamp(24px,7vw,38px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
+.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:30px}
+h2{font-family:'Cinzel',serif;font-size:20px;text-transform:uppercase}
+.card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:24px;margin-bottom:18px;color:var(--text);line-height:1.7}
+.card.highlighted{border:2px solid var(--gold);background:#16233c}
+.badge{display:inline-block;background:var(--gold);color:var(--deep);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:10px}
+.author{font-family:'Marcellus',serif;font-size:20px;color:var(--light-gold)}
+.meta{font-size:12px;color:#8fa3c8;margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:700;margin:16px 0 8px}
+textarea,input[type=file]{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
+.btn{width:100%;margin-top:20px;padding:15px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-red{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn-back{width:auto;padding:12px 22px;margin:0 0 20px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.action{padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+.action.mine{border-color:var(--gold);color:var(--light-gold)}
+.comment{border-top:1px solid rgba(255,255,255,.14);padding:14px 0 4px;margin-top:14px}
+.comment .author{font-size:17px}
+.message{margin-top:14px;text-align:center;min-height:22px}
+.error{color:var(--red)}
+img.post{width:100%;border-radius:14px;margin:12px 0}
+audio{width:100%;margin-top:12px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">House of TYAGOG</p>
+<h1 id="page-title">Discussion Forum</h1>
+<p class="tagline">There is room to grow.</p>
+<div id="content"><div class="card">Loading...</div></div>
+</div>
+<script>
+const supabaseClient = window.supabase.createClient(
+  'https://axxoadsuldobribnjupc.supabase.co',
+  'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
+);
+const params = new URLSearchParams(location.search);
+const classroom = params.get('classroom') || '';
+const focusPost = params.get('post') || '';
+let currentMember = null;
+let posts = [];
+let comments = [];
+let reactions = [];
+let openComments = {};
+const REACTIONS = ['❤️','👍','🙏','🔥','👏','😂'];
+let recorder = null;
+let recorderChunks = [];
+let recorderTarget = '';
+let voiceBlobs = {};
+
+function esc(v){
+  return String(v == null ? '' : v)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;');
+}
+function isMD(){
+  return currentMember &&
+    (currentMember.role === 'md' || (currentMember.positions || []).includes('MD'));
+}
+function backButton(){
+  return '<button class="btn btn-back" ' +
+    'onclick="location.href=\'classrooms.html\'">Back to Classrooms</button>';
+}
+function when(d){
+  return new Date(d).toLocaleString([], {dateStyle:'medium', timeStyle:'short'});
+}
+
+async function init(){
+  const box = document.getElementById('content');
+  document.getElementById('page-title').textContent =
+    classroom ? classroom + ' Forum' : 'Discussion Forum';
+  if (!classroom){
+    box.innerHTML = backButton() + '<div class="card">No classroom selected.</div>';
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  if (!data.session){
+    box.innerHTML = '<div class="card"><h2>Sign in first</h2>' +
+      '<button class="btn" onclick="location.href=\'index.html\'">Go to Portal</button></div>';
+    return;
+  }
+  const { data: member } = await supabaseClient.from('members').select('*')
+    .eq('auth_user_id', data.session.user.id).single();
+  if (!member){
+    box.innerHTML = '<div class="card">Your account is not approved yet.</div>';
+    return;
+  }
+  currentMember = member;
+  if (!isMD()){
+    const { data: app } = await supabaseClient
+      .from('classroom_applications').select('status')
+      .eq('member_id', member.id).eq('classroom', classroom).maybeSingle();
+    if (!app || app.status !== 'approved'){
+      box.innerHTML = backButton() + '<div class="card"><h2>Not yet</h2>' +
+        '<p>You need approval for ' + esc(classroom) +
+        ' before you can join the forum.</p></div>';
+      return;
+    }
+  }
+  loadForum();
+}
+
+async function loadForum(){
+  const box = document.getElementById('content');
+  box.innerHTML = backButton() + '<div class="card">Loading forum...</div>';
+  const p = await supabaseClient.from('forum_posts').select('*')
+    .eq('classroom', classroom)
+    .order('highlighted', {ascending:false})
+    .order('created_at', {ascending:false});
+  if (p.error){
+    box.innerHTML = backButton() + '<div class="card">Could not load forum.</div>';
+    return;
+  }
+  posts = p.data || [];
+  const ids = posts.map(function(x){ return x.id; });
+  comments = [];
+  reactions = [];
+  if (ids.length){
+    const c = await supabaseClient.from('forum_comments').select('*')
+      .in('post_id', ids).order('created_at', {ascending:true});
+    comments = c.data || [];
+    const r = await supabaseClient.from('forum_reactions').select('*')
+      .in('post_id', ids);
+    reactions = r.data || [];
+  }
+  renderForum();
+  if (focusPost){
+    const el = document.getElementById('post-' + focusPost);
+    if (el) el.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+}
+
+function videoEmbed(url){
+  if (!url) return '';
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+  if (match) return '<iframe src="https://www.youtube.com/embed/' +
+    match[1] + '" allowfullscreen></iframe>';
+  return '<p style="margin-top:12px"><a href="' + esc(url) +
+    '" target="_blank" style="color:var(--light-gold);font-weight:800">Watch video</a></p>';
+}
+
+function renderForum(){
+  let html = backButton() +
+    '<div class="card"><h2>Start a Discussion</h2>' +
+    '<label>Your message</label>' +
+    '<textarea id="post-body" rows="4" placeholder="Share with the class..."></textarea>' +
+    '<label>Video link (optional)</label>' +
+    '<textarea id="post-video" rows="1"></textarea>' +
+    '<label>Picture (optional)</label>' +
+    '<input type="file" id="post-image" accept="image/*">' +
+    '<button class="btn btn-red" id="record-post" ' +
+    'onclick="toggleRecording(\'post\')">Record Voice Note</button>' +
+    '<div id="preview-post"></div>' +
+    '<button class="btn" id="post-submit" onclick="submitPost()">Post to Forum</button>' +
+    '<p class="message" id="post-message"></p></div>';
+
+  if (!posts.length){
+    html += '<div class="card">No posts yet. Be the first to start the discussion.</div>';
+  }
+  html += posts.map(function(post){
+    const postComments = comments.filter(function(c){ return c.post_id === post.id; });
+    const postReactions = reactions.filter(function(r){ return r.post_id === post.id; });
+    let out = '<div class="card' + (post.highlighted ? ' highlighted' : '') +
+      '" id="post-' + post.id + '">' +
+      (post.highlighted ? '<span class="badge">Highlighted</span>' : '') +
+      '<div class="author">' + esc(post.author_name) + '</div>' +
+      '<div class="meta">' + when(post.created_at) + '</div>' +
+      (post.body ? '<p style="white-space:pre-wrap">' + esc(post.body) + '</p>' : '') +
+      (post.image_url ? '<img class="post" src="' + esc(post.image_url) + '">' : '') +
+      videoEmbed(post.video_url) +
+      (post.audio_url ? '<audio controls src="' + esc(post.audio_url) + '"></audio>' : '') +
+      '<div class="actions">' +
+      REACTIONS.map(function(emoji){
+        const mine = postReactions.some(function(r){
+          return r.reaction === emoji && r.member_id === currentMember.id;
+        });
+        const count = postReactions.filter(function(r){
+          return r.reaction === emoji;
+        }).length;
+        return '<button class="action' + (mine ? ' mine' : '') +
+          '" onclick="toggleReaction(\'' + post.id + '\',\'' + emoji + '\')">' +
+          emoji + (count ? ' ' + count : '') + '</button>';
+      }).join('') +
+      '</div><div class="actions">' +
+      '<button class="action" onclick="toggleComments(\'' + post.id + '\')">Comments (' +
+      postComments.length + ')</button>' +
+      '<button class="action" onclick="toggleHighlight(\'' + post.id + '\',' +
+      (post.highlighted ? 'true' : 'false') + ')">' +
+      (post.highlighted ? 'Remove Highlight' : 'Highlight') + '</button>' +
+      '<button class="action" onclick="sharePost(\'' + post.id + '\')">Share</button>' +
+      ((isMD() || post.author_id === currentMember.id)
+        ? '<button class="action" onclick="deletePost(\'' + post.id + '\')">Delete</button>'
+        : '') +
+      '</div>';
+    if (openComments[post.id]){
+      out += postComments.map(function(c){
+        return '<div class="comment"><div class="author">' + esc(c.author_name) +
+          '</div><div class="meta">' + when(c.created_at) + '</div>' +
+          (c.body ? '<p style="white-space:pre-wrap">' + esc(c.body) + '</p>' : '') +
+          (c.audio_url ? '<audio controls src="' + esc(c.audio_url) + '"></audio>' : '') +
+          ((isMD() || c.author_id === currentMember.id)
+            ? '<div class="actions"><button class="action" ' +
+              'onclick="deleteComment(\'' + c.id + '\')">Delete</button></div>'
+            : '') +
+          '</div>';
+      }).join('');
+      out += '<label>Your comment</label>' +
+        '<textarea id="comment-' + post.id + '" rows="3"></textarea>' +
+        '<button class="btn btn-red" id="record-' + post.id + '" ' +
+        'onclick="toggleRecording(\'' + post.id + '\')">Record Voice Comment</button>' +
+        '<div id="preview-' + post.id + '"></div>' +
+        '<button class="btn" onclick="submitComment(\'' + post.id +
+        '\')">Post Comment</button>';
+    }
+    return out + '</div>';
+  }).join('');
+  document.getElementById('content').innerHTML = html;
+}
+
+async function toggleRecording(target){
+  const button = document.getElementById('record-' + target);
+  if (recorder && recorder.state === 'recording'){
+    recorder.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    recorderChunks = [];
+    recorderTarget = target;
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = function(e){ recorderChunks.push(e.data); };
+    recorder.onstop = function(){
+      voiceBlobs[recorderTarget] =
+        new Blob(recorderChunks, {type: recorder.mimeType});
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      button.textContent = 'Record Again';
+      document.getElementById('preview-' + recorderTarget).innerHTML =
+        '<audio controls src="' +
+        URL.createObjectURL(voiceBlobs[recorderTarget]) + '"></audio>';
+    };
+    recorder.start();
+    button.textContent = 'Stop Recording';
+  } catch (e) {
+    alert('Microphone not allowed. Please allow microphone access and try again.');
+  }
+}
+
+async function uploadMedia(file, prefix){
+  const ext = (file.name && file.name.includes('.'))
+    ? file.name.split('.').pop()
+    : (file.type.includes('mp4') ? 'mp4' : 'webm');
+  const path = prefix + '-' + Date.now() + '.' + ext;
+  const { error } = await supabaseClient.storage
+    .from('classroom-media').upload(path, file);
+  if (error) throw error;
+  return supabaseClient.storage.from('classroom-media')
+    .getPublicUrl(path).data.publicUrl;
+}
+
+async function submitPost(){
+  const body = document.getElementById('post-body').value.trim();
+  const video = document.getElementById('post-video').value.trim();
+  const imageFile = document.getElementById('post-image').files[0];
+  const msg = document.getElementById('post-message');
+  if (!body && !video && !imageFile && !voiceBlobs.post){
+    msg.textContent = 'Write something, or add picture, video, or voice.';
+    msg.className = 'message error';
+    return;
+  }
+  const button = document.getElementById('post-submit');
+  button.disabled = true;
+  button.textContent = 'Posting...';
+  try {
+    let imageUrl = null, audioUrl = null;
+    if (imageFile) imageUrl = await uploadMedia(imageFile, 'forum-image');
+    if (voiceBlobs.post) audioUrl = await uploadMedia(voiceBlobs.post, 'forum-voice');
+    const { error } = await supabaseClient.from('forum_posts').insert({
+      classroom: classroom, author_id: currentMember.id,
+      author_name: currentMember.full_name, body: body || null,
+      video_url: video || null, image_url: imageUrl, audio_url: audioUrl
+    });
+    if (error) throw error;
+    voiceBlobs.post = null;
+    loadForum();
+  } catch (e) {
+    button.disabled = false;
+    button.textContent = 'Post to Forum';
+    msg.textContent = 'Failed: ' + e.message;
+    msg.className = 'message error';
+  }
+}
+
+function toggleComments(postId){
+  openComments[postId] = !openComments[postId];
+  renderForum();
+}
+
+async function submitComment(postId){
+  const body = document.getElementById('comment-' + postId).value.trim();
+  if (!body && !voiceBlobs[postId]){
+    alert('Write a comment or record voice first.');
+    return;
+  }
+  try {
+    let audioUrl = null;
+    if (voiceBlobs[postId]) {
+      audioUrl = await uploadMedia(voiceBlobs[postId], 'comment-voice');
+    }
+    const { error } = await supabaseClient.from('forum_comments').insert({
+      post_id: postId, author_id: currentMember.id,
+      author_name: currentMember.full_name,
+      body: body || null, audio_url: audioUrl
+    });
+    if (error) throw error;
+    voiceBlobs[postId] = null;
+    openComments[postId] = true;
+    loadForum();
+  } catch (e) {
+    alert('Failed: ' + e.message);
+  }
+}
+
+async function toggleReaction(postId, emoji){
+  const existing = reactions.find(function(r){
+    return r.post_id === postId && r.member_id === currentMember.id &&
+      r.reaction === emoji;
+  });
+  if (existing){
+    await supabaseClient.from('forum_reactions').delete().eq('id', existing.id);
+  } else {
+    await supabaseClient.from('forum_reactions').insert({
+      post_id: postId, member_id: currentMember.id,
+      member_name: currentMember.full_name, reaction: emoji
+    });
+  }
+  loadForum();
+}
+
+async function toggleHighlight(postId, current){
+  await supabaseClient.from('forum_posts')
+    .update({highlighted: !current}).eq('id', postId);
+  loadForum();
+}
+
+async function sharePost(postId){
+  const url = location.origin + location.pathname +
+    '?classroom=' + encodeURIComponent(classroom) + '&post=' + postId;
+  if (navigator.share){
+    try {
+      await navigator.share({title: classroom + ' Forum', url: url});
+      return;
+    } catch (e) {}
+  }
+  await navigator.clipboard.writeText(url);
+  alert('Post link copied.');
+}
+
+async function deletePost(postId){
+  if (!confirm('Delete this post and its comments?')) return;
+  await supabaseClient.from('forum_posts').delete().eq('id', postId);
+  loadForum();
+}
+
+async function deleteComment(commentId){
+  if (!confirm('Delete this comment?')) return;
+  await supabaseClient.from('forum_comments').delete().eq('id', commentId);
+  loadForum();
+}
+
+init();
+</script>
+</body>
+</html>
