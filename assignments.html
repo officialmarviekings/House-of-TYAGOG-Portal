@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assignments | House of TYAGOG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--deep:#080D18;--royal:#111D32;--mid:#172943;--gold:#D4AF37;--light-gold:#EBD58A;--text:#dbe4f3;--red:#ff9aa2;--green:#b7e332}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Manrope',sans-serif;background:var(--deep);color:#fff;padding:32px 20px 60px}
+.wrap{max-width:820px;margin:auto}
+.eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+h1{font-family:'Cinzel',serif;font-size:clamp(24px,7vw,38px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
+.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:30px}
+h2{font-family:'Cinzel',serif;font-size:20px;text-transform:uppercase}
+.card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:24px;margin-bottom:18px;color:var(--text);line-height:1.7}
+.card h2{color:#fff;margin-bottom:8px}
+.meta{font-size:13px;color:#8fa3c8}
+.failed{font-size:26px;font-weight:800;color:var(--red);text-transform:uppercase;margin-top:12px}
+.passed{font-size:20px;font-weight:800;color:var(--green);margin-top:12px}
+label{display:block;font-size:13px;font-weight:700;margin:16px 0 8px}
+textarea,select,input{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
+.choice{display:block;font-weight:400;margin:10px 0}
+.choice input{width:auto;margin-right:10px}
+.btn{width:100%;margin-top:20px;padding:15px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-red{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn-back{width:auto;padding:12px 22px;margin:0 0 20px}
+.message{margin-top:14px;text-align:center;min-height:22px}
+.error{color:var(--red)}
+.qbox{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px;margin-top:16px;background:var(--mid)}
+img.sub{width:100%;border-radius:14px;margin:12px 0}
+audio{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">House of TYAGOG</p>
+<h1 id="page-title">Assignments</h1>
+<p class="tagline">There is room to grow.</p>
+<div id="content"><div class="card">Loading...</div></div>
+</div>
+<script>
+const supabaseClient = window.supabase.createClient(
+  'https://axxoadsuldobribnjupc.supabase.co',
+  'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
+);
+const classroom = new URLSearchParams(location.search).get('classroom') || '';
+let currentMember = null;
+let assignments = [];
+let mySubmissions = {};
+let canPost = false;
+let questionCount = 0;
+let recorder = null, recorderChunks = [], voiceBlob = null;
+
+function esc(v){
+  return String(v == null ? '' : v)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;');
+}
+function isMD(){
+  return currentMember &&
+    (currentMember.role === 'md' || (currentMember.positions || []).includes('MD'));
+}
+function backButton(){
+  return '<button class="btn btn-back" ' +
+    'onclick="location.href=\'classrooms.html\'">Back to Classrooms</button>';
+}
+function isPast(deadline){
+  return deadline && new Date(deadline) < new Date();
+}
+function deadlineText(deadline){
+  return deadline
+    ? 'Deadline: ' + new Date(deadline).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})
+    : 'No deadline';
+}
+
+async function init(){
+  const box = document.getElementById('content');
+  document.getElementById('page-title').textContent =
+    classroom ? classroom + ' Assignments' : 'Assignments';
+  if (!classroom){
+    box.innerHTML = backButton() + '<div class="card">No classroom selected.</div>';
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  if (!data.session){
+    box.innerHTML = '<div class="card"><h2>Sign in first</h2>' +
+      '<button class="btn" onclick="location.href=\'index.html\'">Go to Portal</button></div>';
+    return;
+  }
+  const { data: member } = await supabaseClient.from('members').select('*')
+    .eq('auth_user_id', data.session.user.id).single();
+  if (!member){
+    box.innerHTML = '<div class="card">Your account is not approved yet.</div>';
+    return;
+  }
+  currentMember = member;
+  if (!isMD()){
+    const { data: app } = await supabaseClient
+      .from('classroom_applications').select('status')
+      .eq('member_id', member.id).eq('classroom', classroom).maybeSingle();
+    if (!app || app.status !== 'approved'){
+      box.innerHTML = backButton() + '<div class="card"><h2>Not yet</h2>' +
+        '<p>You need approval for ' + esc(classroom) + ' first.</p></div>';
+      return;
+    }
+  }
+  if (isMD()) canPost = true;
+  else {
+    const { data: poster } = await supabaseClient.from('classroom_posters')
+      .select('id').eq('classroom', classroom)
+      .eq('member_id', member.id).maybeSingle();
+    canPost = !!poster;
+  }
+  loadAssignments();
+}
+
+async function loadAssignments(){
+  const box = document.getElementById('content');
+  box.innerHTML = backButton() + '<div class="card">Loading assignments...</div>';
+  const { data, error } = await supabaseClient.from('assignments')
+    .select('*').eq('classroom', classroom)
+    .order('created_at', {ascending:false});
+  if (error){
+    box.innerHTML = backButton() + '<div class="card">Could not load assignments.</div>';
+    return;
+  }
+  assignments = data || [];
+  mySubmissions = {};
+  if (assignments.length){
+    const { data: subs } = await supabaseClient
+      .from('assignment_submissions').select('*')
+      .eq('member_id', currentMember.id)
+      .in('assignment_id', assignments.map(function(a){ return a.id; }));
+    (subs || []).forEach(function(s){ mySubmissions[s.assignment_id] = s; });
+  }
+  renderList();
+}
+
+function statusHtml(a){
+  const sub = mySubmissions[a.id];
+  if (sub){
+    if (sub.score === null || sub.score === undefined){
+      return '<p class="passed">Submitted. Awaiting marking.</p>';
+    }
+    const pct = Number(a.total_score) ? (Number(sub.score) / Number(a.total_score)) * 100 : 0;
+    return '<p>Score: <strong>' + esc(sub.score) + ' / ' + esc(a.total_score) +
+      '</strong></p>' +
+      (sub.feedback ? '<p>Feedback: ' + esc(sub.feedback) + '</p>' : '') +
+      (pct < 50 ? '<p class="failed">Failed</p>' : '<p class="passed">Passed</p>');
+  }
+  if (isPast(a.deadline)) return '<p class="failed">Failed</p>';
+  return '';
+}
+
+function renderList(){
+  let html = backButton();
+  if (canPost){
+    html += '<button class="btn" style="margin:0 0 20px" ' +
+      'onclick="showCreateForm()">Post Assignment</button>';
+  }
+  if (!assignments.length){
+    html += '<div class="card">No assignments yet for ' + esc(classroom) + '.</div>';
+  }
+  html += assignments.map(function(a){
+    const sub = mySubmissions[a.id];
+    const closed = isPast(a.deadline);
+    return '<div class="card"><h2>' + esc(a.title) + '</h2>' +
+      '<p class="meta">' + (a.assignment_type === 'objective' ? 'Objective' : 'Theory') +
+      ' - Total score: ' + esc(a.total_score) + '<br>' +
+      deadlineText(a.deadline) + '<br>By ' + esc(a.created_by_name) + '</p>' +
+      (a.instructions ? '<p style="white-space:pre-wrap;margin-top:12px">' +
+        esc(a.instructions) + '</p>' : '') +
+      statusHtml(a) +
+      (!sub && !closed
+        ? '<button class="btn" onclick="openAssignment(\'' + a.id + '\')">' +
+          'Do Assignment</button>'
+        : '') +
+      (canPost
+        ? '<button class="btn btn-red" onclick="showSubmissions(\'' + a.id +
+          '\')">View / Mark Submissions</button>'
+        : '') +
+      (isMD()
+        ? '<label>Update deadline</label>' +
+          '<input type="datetime-local" id="deadline-' + a.id + '">' +
+          '<button class="btn btn-red" onclick="updateDeadline(\'' + a.id +
+          '\')">Update Deadline</button>'
+        : '') +
+      '</div>';
+  }).join('');
+  document.getElementById('content').innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+async function updateDeadline(id){
+  const value = document.getElementById('deadline-' + id).value;
+  if (!value){ alert('Choose new deadline first.'); return; }
+  const { error } = await supabaseClient.from('assignments')
+    .update({deadline: new Date(value).toISOString()}).eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  loadAssignments();
+}
+
+/* ---------- Create ---------- */
+function showCreateForm(){
+  questionCount = 0;
+  document.getElementById('content').innerHTML =
+    '<button class="btn btn-back" onclick="loadAssignments()">Back to Assignments</button>' +
+    '<div class="card"><h2>Post Assignment</h2><p>' + esc(classroom) + '</p>' +
+    '<label>Title</label><textarea id="a-title" rows="1"></textarea>' +
+    '<label>Instructions</label><textarea id="a-instructions" rows="4"></textarea>' +
+    '<label>Type</label><select id="a-type" onchange="toggleType()">' +
+    '<option value="theory">Theory</option>' +
+    '<option value="objective">Objective (multi-choice)</option></select>' +
+    '<label>Total score</label><input type="number" id="a-total" value="100" min="1">' +
+    '<label>Deadline</label><input type="datetime-local" id="a-deadline">' +
+    '<div id="questions-area" style="display:none">' +
+    '<div id="questions-list"></div>' +
+    '<button class="btn btn-red" onclick="addQuestion()">Add Question</button></div>' +
+    '<button class="btn" id="a-submit" onclick="createAssignment()">Publish Assignment</button>' +
+    '<p class="message" id="a-message"></p></div>';
+  window.scrollTo(0,0);
+}
+
+function toggleType(){
+  const type = document.getElementById('a-type').value;
+  document.getElementById('questions-area').style.display =
+    type === 'objective' ? 'block' : 'none';
+  if (type === 'objective' && questionCount === 0) addQuestion();
+}
+
+function addQuestion(){
+  questionCount++;
+  const n = questionCount;
+  const div = document.createElement('div');
+  div.className = 'qbox';
+  div.innerHTML = '<h2>Question ' + n + '</h2>' +
+    '<label>Question</label><textarea id="q-text-' + n + '" rows="2"></textarea>' +
+    '<label>Option A</label><textarea id="q-a-' + n + '" rows="1"></textarea>' +
+    '<label>Option B</label><textarea id="q-b-' + n + '" rows="1"></textarea>' +
+    '<label>Option C</label><textarea id="q-c-' + n + '" rows="1"></textarea>' +
+    '<label>Option D</label><textarea id="q-d-' + n + '" rows="1"></textarea>' +
+    '<label>Correct answer</label><select id="q-correct-' + n + '">' +
+    '<option value="0">A</option><option value="1">B</option>' +
+    '<option value="2">C</option><option value="3">D</option></select>' +
+    '<label>Marks</label><input type="number" id="q-marks-' + n + '" value="1" min="0">';
+  document.getElementById('questions-list').appendChild(div);
+}
+
+async function createAssignment(){
+  const title = document.getElementById('a-title').value.trim();
+  const instructions = document.getElementById('a-instructions').value.trim();
+  const type = document.getElementById('a-type').value;
+  const total = Number(document.getElementById('a-total').value);
+  const deadlineValue = document.getElementById('a-deadline').value;
+  const msg = document.getElementById('a-message');
+  if (!title || !total || !deadlineValue){
+    msg.textContent = 'Add title, total score, and deadline.';
+    msg.className = 'message error';
+    return;
+  }
+  const questions = [];
+  if (type === 'objective'){
+    let marksSum = 0;
+    for (let n = 1; n <= questionCount; n++){
+      const text = document.getElementById('q-text-' + n).value.trim();
+      const options = ['a','b','c','d'].map(function(k){
+        return document.getElementById('q-' + k + '-' + n).value.trim();
+      });
+      const marks = Number(document.getElementById('q-marks-' + n).value);
+      if (!text || options.some(function(o){ return !o; }) || !marks){
+        msg.textContent = 'Complete question ' + n + ' fully.';
+        msg.className = 'message error';
+        return;
+      }
+      marksSum += marks;
+      questions.push({
+        question: text, options: options,
+        correct_option: Number(document.getElementById('q-correct-' + n).value),
+        marks: marks, sort_order: n
+      });
+    }
+    if (marksSum !== total){
+      msg.textContent = 'Question marks total ' + marksSum +
+        ', but total score is ' + total + '. Make them equal.';
+      msg.className = 'message error';
+      return;
+    }
+  }
+  const button = document.getElementById('a-submit');
+  button.disabled = true;
+  button.textContent = 'Publishing...';
+  const { data: created, error } = await supabaseClient.from('assignments')
+    .insert({
+      classroom: classroom, title: title, instructions: instructions || null,
+      assignment_type: type, total_score: total,
+      deadline: new Date(deadlineValue).toISOString(),
+      created_by: currentMember.id, created_by_name: currentMember.full_name
+    }).select().single();
+  if (error){
+    button.disabled = false;
+    button.textContent = 'Publish Assignment';
+    msg.textContent = 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  if (questions.length){
+    questions.forEach(function(q){ q.assignment_id = created.id; });
+    const qResult = await supabaseClient.from('assignment_questions').insert(questions);
+    if (qResult.error){
+      msg.textContent = 'Assignment created, questions failed: ' + qResult.error.message;
+      msg.className = 'message error';
+      button.disabled = false;
+      return;
+    }
+  }
+  loadAssignments();
+}
+
+/* ---------- Do assignment ---------- */
+async function openAssignment(id){
+  const a = assignments.find(function(x){ return x.id === id; });
+  if (!a || isPast(a.deadline) || mySubmissions[id]){ loadAssignments(); return; }
+  voiceBlob = null;
+  const box = document.getElementById('content');
+  box.innerHTML = '<div class="card">Loading...</div>';
+  let html = '<button class="btn btn-back" onclick="loadAssignments()">' +
+    'Back to Assignments</button>' +
+    '<div class="card"><h2>' + esc(a.title) + '</h2>' +
+    '<p class="meta">Total score: ' + esc(a.total_score) + '<br>' +
+    deadlineText(a.deadline) + '</p>' +
+    (a.instructions ? '<p style="white-space:pre-wrap;margin-top:12px">' +
+      esc(a.instructions) + '</p>' : '');
+  if (a.assignment_type === 'objective'){
+    const { data: questions } = await supabaseClient
+      .from('assignment_questions').select('*')
+      .eq('assignment_id', id).order('sort_order');
+    window.currentQuestions = questions || [];
+    html += window.currentQuestions.map(function(q, qi){
+      return '<div class="qbox"><p><strong>' + (qi + 1) + '. ' +
+        esc(q.question) + '</strong> (' + esc(q.marks) + ' marks)</p>' +
+        q.options.map(function(option, oi){
+          return '<label class="choice"><input type="radio" name="answer-' + qi +
+            '" value="' + oi + '">' + 'ABCD'[oi] + '. ' + esc(option) + '</label>';
+        }).join('') + '</div>';
+    }).join('') +
+    '<button class="btn" id="submit-button" onclick="submitObjective(\'' + id +
+    '\')">Submit Assignment</button>';
+  } else {
+    html += '<label>Your answer</label>' +
+      '<textarea id="theory-body" rows="8"></textarea>' +
+      '<label>Video link (optional)</label>' +
+      '<textarea id="theory-video" rows="1"></textarea>' +
+      '<label>Picture (optional)</label>' +
+      '<input type="file" id="theory-image" accept="image/*">' +
+      '<button class="btn btn-red" id="record-button" ' +
+      'onclick="toggleRecording()">Record Voice Answer</button>' +
+      '<div id="record-preview"></div>' +
+      '<button class="btn" id="submit-button" onclick="submitTheory(\'' + id +
+      '\')">Submit Assignment</button>';
+  }
+  box.innerHTML = html + '<p class="message" id="submit-message"></p></div>';
+  window.scrollTo(0,0);
+}
+
+async function submitObjective(id){
+  const answers = [];
+  let score = 0;
+  for (let i = 0; i < window.currentQuestions.length; i++){
+    const chosen = document.querySelector('input[name="answer-' + i + '"]:checked');
+    if (!chosen){
+      alert('Answer question ' + (i + 1) + ' first.');
+      return;
+    }
+    const value = Number(chosen.value);
+    answers.push(value);
+    if (value === window.currentQuestions[i].correct_option){
+      score += Number(window.currentQuestions[i].marks);
+    }
+  }
+  const { error } = await supabaseClient.from('assignment_submissions').insert({
+    assignment_id: id, member_id: currentMember.id,
+    member_name: currentMember.full_name, answers: answers,
+    score: score, status: 'marked'
+  });
+  if (error){ alert('Failed: ' + error.message); return; }
+  loadAssignments();
+}
+
+async function toggleRecording(){
+  const button = document.getElementById('record-button');
+  if (recorder && recorder.state === 'recording'){ recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    recorderChunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = function(e){ recorderChunks.push(e.data); };
+    recorder.onstop = function(){
+      voiceBlob = new Blob(recorderChunks, {type: recorder.mimeType});
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      button.textContent = 'Record Again';
+      document.getElementById('record-preview').innerHTML =
+        '<audio controls src="' + URL.createObjectURL(voiceBlob) + '"></audio>';
+    };
+    recorder.start();
+    button.textContent = 'Stop Recording';
+  } catch (e) {
+    alert('Microphone not allowed. Please allow microphone access and try again.');
+  }
+}
+
+async function uploadMedia(file, prefix){
+  const ext = (file.name && file.name.includes('.'))
+    ? file.name.split('.').pop()
+    : (file.type.includes('mp4') ? 'mp4' : 'webm');
+  const path = prefix + '-' + Date.now() + '.' + ext;
+  const { error } = await supabaseClient.storage
+    .from('classroom-media').upload(path, file);
+  if (error) throw error;
+  return supabaseClient.storage.from('classroom-media')
+    .getPublicUrl(path).data.publicUrl;
+}
+
+async function submitTheory(id){
+  const body = document.getElementById('theory-body').value.trim();
+  const video = document.getElementById('theory-video').value.trim();
+  const imageFile = document.getElementById('theory-image').files[0];
+  if (!body && !video && !imageFile && !voiceBlob){
+    alert('Write your answer, or add picture, video, or voice.');
+    return;
+  }
+  const button = document.getElementById('submit-button');
+  button.disabled = true;
+  button.textContent = 'Submitting...';
+  try {
+    let imageUrl = null, audioUrl = null;
+    if (imageFile) imageUrl = await uploadMedia(imageFile, 'assignment-image');
+    if (voiceBlob) audioUrl = await uploadMedia(voiceBlob, 'assignment-voice');
+    const { error } = await supabaseClient.from('assignment_submissions').insert({
+      assignment_id: id, member_id: currentMember.id,
+      member_name: currentMember.full_name, body: body || null,
+      video_url: video || null, image_url: imageUrl, audio_url: audioUrl,
+      status: 'submitted'
+    });
+    if (error) throw error;
+    voiceBlob = null;
+    loadAssignments();
+  } catch (e) {
+    button.disabled = false;
+    button.textContent = 'Submit Assignment';
+    alert('Failed: ' + e.message);
+  }
+}
+
+/* ---------- Marking ---------- */
+async function showSubmissions(id){
+  const a = assignments.find(function(x){ return x.id === id; });
+  const box = document.getElementById('content');
+  box.innerHTML = '<div class="card">Loading submissions...</div>';
+  const { data: subs } = await supabaseClient
+    .from('assignment_submissions').select('*')
+    .eq('assignment_id', id).order('submitted_at');
+  let html = '<button class="btn btn-back" onclick="loadAssignments()">' +
+    'Back to Assignments</button>' +
+    '<div class="card"><h2>' + esc(a.title) + '</h2>' +
+    '<p class="meta">Total score: ' + esc(a.total_score) + '</p></div>';
+  if (!subs || !subs.length){
+    html += '<div class="card">No submissions yet.</div>';
+  } else {
+    html += subs.map(function(s){
+      return '<div class="card"><h2>' + esc(s.member_name) + '</h2>' +
+        '<p class="meta">Submitted: ' +
+        new Date(s.submitted_at).toLocaleString() + '</p>' +
+        (s.body ? '<p style="white-space:pre-wrap;margin-top:12px">' +
+          esc(s.body) + '</p>' : '') +
+        (s.image_url ? '<img class="sub" src="' + esc(s.image_url) + '">' : '') +
+        (s.audio_url ? '<audio controls src="' + esc(s.audio_url) + '"></audio>' : '') +
+        (s.video_url ? '<p style="margin-top:12px"><a href="' + esc(s.video_url) +
+          '" target="_blank" style="color:var(--light-gold);font-weight:800">' +
+          'Watch video</a></p>' : '') +
+        '<label>Score (out of ' + esc(a.total_score) + ')</label>' +
+        '<input type="number" id="score-' + s.id + '" value="' +
+        (s.score === null ? '' : esc(s.score)) + '" min="0" max="' +
+        esc(a.total_score) + '">' +
+        '<label>Feedback</label>' +
+        '<textarea id="feedback-' + s.id + '" rows="2">' +
+        esc(s.feedback || '') + '</textarea>' +
+        '<button class="btn" onclick="saveMark(\'' + s.id + '\',\'' + id +
+        '\')">Save Mark</button></div>';
+    }).join('');
+  }
+  box.innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+async function saveMark(submissionId, assignmentId){
+  const a = assignments.find(function(x){ return x.id === assignmentId; });
+  const score = Number(document.getElementById('score-' + submissionId).value);
+  const feedback = document.getElementById('feedback-' + submissionId).value.trim();
+  if (isNaN(score) || score < 0 || score > Number(a.total_score)){
+    alert('Score must be between 0 and ' + a.total_score + '.');
+    return;
+  }
+  const { error } = await supabaseClient.from('assignment_submissions')
+    .update({score: score, feedback: feedback || null, status: 'marked'})
+    .eq('id', submissionId);
+  if (error){ alert('Failed: ' + error.message); return; }
+  showSubmissions(assignmentId);
+}
+
+init();
+</script>
+</body>
+</html>
