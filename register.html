@@ -9,39 +9,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{
-  --deep:#080D18; --royal:#111D32; --mid:#172943;
-  --gold:#D4AF37; --light-gold:#EBD58A;
-}
+:root{--deep:#080D18;--royal:#111D32;--mid:#172943;--gold:#D4AF37;--light-gold:#EBD58A}
 *{margin:0;padding:0;box-sizing:border-box}
-body{
-  font-family:'Manrope',sans-serif;
-  background:var(--deep); color:#fff;
-  padding:32px 20px 60px;
-}
+body{font-family:'Manrope',sans-serif;background:var(--deep);color:#fff;padding:32px 20px 60px}
 .wrap{max-width:640px;margin:auto}
 .eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
 h1{font-family:'Cinzel',serif;font-size:clamp(30px,8vw,44px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
 .tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:36px}
 form{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:32px 26px}
 label{display:block;font-size:13px;font-weight:700;margin:20px 0 8px}
-input,select,textarea{
-  width:100%;padding:15px;border-radius:12px;
-  border:1px solid rgba(255,255,255,.25);
-  background:var(--mid);color:#fff;font-size:16px;font-family:inherit;
-}
+input,select,textarea{width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:transparent}
 .departments{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.departments label{
-  margin:0;padding:14px;border:1px solid rgba(255,255,255,.25);
-  border-radius:12px;background:var(--mid);font-weight:600;cursor:pointer;
-}
+.departments label{margin:0;padding:14px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:var(--mid);font-weight:600;cursor:pointer}
 .departments input{width:auto;margin-right:8px}
-button{
-  width:100%;margin-top:32px;padding:16px;border:0;border-radius:999px;
-  background:var(--gold);color:var(--deep);font-size:15px;font-weight:800;
-  letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit;
-}
+.check{display:block;font-weight:400;margin:8px 0}
+.check input{width:auto;margin-right:8px}
+button{width:100%;margin-top:32px;padding:16px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit}
 button:disabled{opacity:.6;cursor:wait}
 .message{margin-top:20px;font-size:15px;line-height:1.6;text-align:center;min-height:24px}
 .error{color:#ff9aa2}.success{color:#b7e332}
@@ -50,234 +34,173 @@ button:disabled{opacity:.6;cursor:wait}
 </head>
 <body>
 <div class="wrap">
-  <p class="eyebrow">House of TYAGOG</p>
-  <h1>Register</h1>
-  <p class="tagline">There is room to grow.</p>
-
-  <form id="register-form">
-    <label for="full-name">Full Name</label>
-    <input id="full-name" required autocomplete="name">
-
-     <label>Birthday (Day and Month)</label>
+<p class="eyebrow">House of TYAGOG</p>
+<h1>Register</h1>
+<p class="tagline">There is room to grow.</p>
+<form id="register-form">
+<label for="full-name">Full Name</label>
+<input id="full-name" required autocomplete="name">
+<label>Birthday (Day and Month)</label>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-  <input id="birth-day" type="number" min="1" max="31" placeholder="Day" required>
-  <select id="birth-month" required>
-    <option value="">Month</option>
-    <option value="1">January</option>
-    <option value="2">February</option>
-    <option value="3">March</option>
-    <option value="4">April</option>
-    <option value="5">May</option>
-    <option value="6">June</option>
-    <option value="7">July</option>
-    <option value="8">August</option>
-    <option value="9">September</option>
-    <option value="10">October</option>
-    <option value="11">November</option>
-    <option value="12">December</option>
-  </select>
+<input id="birth-day" type="number" min="1" max="31" placeholder="Day" required>
+<select id="birth-month" required>
+<option value="">Month</option>
+<option value="1">January</option><option value="2">February</option>
+<option value="3">March</option><option value="4">April</option>
+<option value="5">May</option><option value="6">June</option>
+<option value="7">July</option><option value="8">August</option>
+<option value="9">September</option><option value="10">October</option>
+<option value="11">November</option><option value="12">December</option>
+</select>
 </div>
-
 <label for="birth-year">Year of Birth (Optional)</label>
 <input id="birth-year" type="number" min="1920" max="2026" placeholder="You may skip this">
-
 <label for="age-range">Age Range</label>
 <select id="age-range" required>
-  <option value="">Select</option>
-  <option>15-20</option>
-  <option>21-25</option>
-  <option>26-30</option>
-  <option>31-35</option>
-  <option>36-40</option>
-  <option>41-45</option>
-  <option>46-50</option>
-  <option>51+</option>
+<option value="">Select</option>
+<option>15-20</option><option>21-25</option><option>26-30</option>
+<option>31-35</option><option>36-40</option><option>41-45</option>
+<option>46-50</option><option>51+</option>
 </select>
-
-    <label for="gender">Gender</label>
-    <select id="gender" required>
-      <option value="">Select</option>
-      <option>Male</option>
-      <option>Female</option>
-    </select>
-
-    <label for="phone">Phone Number</label>
-    <input id="phone" type="tel" required autocomplete="tel">
-
-    <label for="email">Email Address</label>
-    <input id="email" type="email" required autocomplete="email">
-        <label for="password">Create Your Password</label>
-    <input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
-
-    <label for="address">Residential Address</label>
-    <textarea id="address" rows="3" required></textarea>
-
-    <label for="date-joined">Date You Joined TYAGOG</label>
-    <input id="date-joined" type="date" required>
-
-    <label>Preferred Department(s)</label>
-    <div class="departments">
-      <label><input type="checkbox" value="SIN">Singing</label>
-      <label><input type="checkbox" value="DRA">Drama</label>
-      <label><input type="checkbox" value="KEY">Keyboard</label>
-      <label><input type="checkbox" value="DRM">Drums</label>
-      <label><input type="checkbox" value="CON">Content</label>
-    </div>
-
-    <label for="skills">Skills and Talents</label>
-    <textarea id="skills" rows="3" required></textarea>
-
-    <label for="emergency">Emergency Contact (Name and Phone)</label>
-    <input id="emergency" required>
-
-    <label for="church-status">Church Membership Status</label>
-    <select id="church-status" required>
-      <option value="">Select</option>
-      <option>Active Member</option>
-      <option>Visitor</option>
-    </select>
-
-    <label for="reason">Why Do You Want to Join TYAGOG?</label>
-    <textarea id="reason" rows="4"></textarea>
-
-    <button type="submit" id="submit-button">Submit Application</button>
-    <p class="message" id="message"></p>
-  </form>
-
-  <a class="back" href="index.html">Already a member? Sign in</a>
+<label for="gender">Gender</label>
+<select id="gender" required>
+<option value="">Select</option><option>Male</option><option>Female</option>
+</select>
+<label for="phone">Phone Number</label>
+<input id="phone" type="tel" required autocomplete="tel">
+<label for="email">Email Address</label>
+<input id="email" type="email" required autocomplete="email">
+<label for="is-current-member">Are you currently a member of TYAGOG?</label>
+<select id="is-current-member">
+<option value="no">No</option><option value="yes">Yes</option>
+</select>
+<div id="positions-box" style="display:none">
+<label>Your position(s). Tick all that apply</label>
+<div id="positions-list"></div>
 </div>
-
+<label for="password">Create Your Password</label>
+<input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="address">Residential Address</label>
+<textarea id="address" rows="3" required></textarea>
+<label for="date-joined">Date You Joined TYAGOG</label>
+<input id="date-joined" type="date" required>
+<label>Preferred Department(s)</label>
+<div class="departments">
+<label><input type="checkbox" value="SIN">Singing</label>
+<label><input type="checkbox" value="DRA">Drama</label>
+<label><input type="checkbox" value="KEY">Keyboard</label>
+<label><input type="checkbox" value="DRM">Drums</label>
+<label><input type="checkbox" value="CON">Content</label>
+</div>
+<label for="skills">Skills and Talents</label>
+<textarea id="skills" rows="3" required></textarea>
+<label for="emergency">Emergency Contact (Name and Phone)</label>
+<input id="emergency" required>
+<label for="church-status">Church Membership Status</label>
+<select id="church-status" required>
+<option value="">Select</option>
+<option>Active Member</option><option>Visitor</option>
+</select>
+<label for="reason">Why Do You Want to Join TYAGOG?</label>
+<textarea id="reason" rows="4"></textarea>
+<button type="submit" id="submit-button">Submit Application</button>
+<p class="message" id="message"></p>
+</form>
+<a class="back" href="index.html">Already a member? Sign in</a>
+</div>
 <script>
 const supabaseClient = window.supabase.createClient(
   'https://axxoadsuldobribnjupc.supabase.co',
   'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
 );
-
+const POSITIONS = [
+  ['MD','Executive Director (MD)'],['GS','General Secretary (GS)'],
+  ['FA','Financial Administrator (FA)'],
+  ['PFC','Partnership and Funding Coordinator (PFC)'],
+  ['ESM','Equipment and Sound Manager (ESM)'],
+  ['SAC','Spiritual Affairs Coordinator (SAC)'],
+  ['UPC','Uniform and Presentation Coordinator (UPC)'],
+  ['MCD','Media and Content Director (MCD)'],
+  ['MCO','Media and Content Operator (MCO)'],
+  ['DO','Drama Organiser (DO)'],
+  ['MWO','Member Welfare Officer (MWO)'],
+  ['VT','Voice Trainer and Music Director (VT)']
+];
+document.getElementById('positions-list').innerHTML = POSITIONS.map(function(p){
+  return '<label class="check"><input type="checkbox" class="position-check" value="' +
+    p[0] + '">' + p[1] + '</label>';
+}).join('');
+document.getElementById('is-current-member').addEventListener('change', function(){
+  document.getElementById('positions-box').style.display =
+    this.value === 'yes' ? 'block' : 'none';
+});
+function val(id){ return document.getElementById(id).value.trim(); }
 document.getElementById('register-form').addEventListener('submit', async function(event){
   event.preventDefault();
   const button = document.getElementById('submit-button');
   const message = document.getElementById('message');
-
   const departments = Array.from(
     document.querySelectorAll('.departments input:checked')
   ).map(function(box){ return box.value; });
-
-  if (departments.length === 0) {
+  if (departments.length === 0){
     message.textContent = 'Please select at least one preferred department.';
     message.className = 'message error';
     return;
   }
-
+  const isCurrent = val('is-current-member') === 'yes';
+  const positions = isCurrent ? Array.from(
+    document.querySelectorAll('.position-check:checked')
+  ).map(function(c){ return c.value; }) : [];
   button.disabled = true;
   button.textContent = 'Submitting...';
   message.textContent = '';
-
-    const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-
   const { data: signUpData, error: signUpError } =
-    await supabaseClient.auth.signUp({ email: email, password: password });
-
-  if (signUpError) {
+    await supabaseClient.auth.signUp({ email: val('email'), password: document.getElementById('password').value });
+  if (signUpError){
     message.textContent = 'Account could not be created. This email may already be registered.';
     message.className = 'message error';
     button.disabled = false;
     button.textContent = 'Submit Application';
     return;
   }
-const birthDay = parseInt(document.getElementById('birth-day').value);
-const birthMonth = parseInt(document.getElementById('birth-month').value);
-const birthYear = document.getElementById('birth-year').value.trim();
-const dobValue = birthYear
-  ? birthYear + '-' + String(birthMonth).padStart(2,'0') + '-' + String(birthDay).padStart(2,'0')
-  : null;
+  const birthDay = parseInt(val('birth-day'));
+  const birthMonth = parseInt(val('birth-month'));
+  const birthYear = val('birth-year');
+  const dobValue = birthYear
+    ? birthYear + '-' + String(birthMonth).padStart(2,'0') + '-' + String(birthDay).padStart(2,'0')
+    : null;
   const { error } = await supabaseClient.from('applications').insert({
     auth_user_id: signUpData.user ? signUpData.user.id : null,
-    full_name: document.getElementById('full-name').value.trim(),
+    full_name: val('full-name'),
     date_of_birth: dobValue,
-birth_day: birthDay,
-birth_month: birthMonth,
-age_range: document.getElementById('age-range').value,
-    gender: document.getElementById('gender').value,
-    phone: document.getElementById('phone').value.trim(),
-    email: document.getElementById('email').value.trim(),
-    address: document.getElementById('address').value.trim(),
-    date_joined: document.getElementById('date-joined').value,
+    birth_day: birthDay,
+    birth_month: birthMonth,
+    age_range: val('age-range'),
+    gender: val('gender'),
+    phone: val('phone'),
+    email: val('email'),
+    address: val('address'),
+    date_joined: val('date-joined'),
     preferred_departments: departments,
-    skills: document.getElementById('skills').value.trim(),
-    emergency_contact: document.getElementById('emergency').value.trim(),
-    church_status: document.getElementById('church-status').value,
-        is_current_member: window.isCurrentMember || false,
-    positions: window.selectedPositions || []
-    reason_for_joining: document.getElementById('reason').value.trim()
+    skills: val('skills'),
+    emergency_contact: val('emergency'),
+    church_status: val('church-status'),
+    is_current_member: isCurrent,
+    positions: positions,
+    reason_for_joining: val('reason')
   });
-
-  if (error) {
-    message.textContent = 'Something went wrong. Please try again.';
-    message.className = 'message error';
-    button.disabled = false;
-    button.textContent = 'Submit Application';
-    return;
-  }
-
-  document.getElementById('register-form').reset();
-  message.textContent = 'Application submitted. Leadership will review it. You will be contacted when your account is ready.';
-  message.className = 'message success';
   button.disabled = false;
   button.textContent = 'Submit Application';
+  if (error){
+    message.textContent = 'Something went wrong. Please try again.';
+    message.className = 'message error';
+    return;
+  }
+  document.getElementById('register-form').reset();
+  document.getElementById('positions-box').style.display = 'none';
+  message.textContent = 'Application submitted. Leadership will review it. You will be contacted when your account is ready.';
+  message.className = 'message success';
 });
 </script>
-  <script>
-window.isCurrentMember = false;
-window.selectedPositions = [];
-(function(){
-  const positions = [
-    ['MD','Executive Director (MD)'],
-    ['GS','General Secretary (GS)'],
-    ['FA','Financial Administrator (FA)'],
-    ['PFC','Partnership and Funding Coordinator (PFC)'],
-    ['ESM','Equipment and Sound Manager (ESM)'],
-    ['SAC','Spiritual Affairs Coordinator (SAC)'],
-    ['UPC','Uniform and Presentation Coordinator (UPC)'],
-    ['MCD','Media and Content Director (MCD)'],
-    ['MCO','Media and Content Operator (MCO)'],
-    ['DO','Drama Organiser (DO)'],
-    ['MWO','Member Welfare Officer (MWO)'],
-    ['VT','Voice Trainer and Music Director (VT)']
-  ];
-  const password = document.getElementById('password');
-  if (!password) return;
-  const box = document.createElement('div');
-  box.innerHTML =
-    '<label>Are you currently a member of TYAGOG?</label>' +
-    '<select id="is-current-member">' +
-    '<option value="no">No</option>' +
-    '<option value="yes">Yes</option></select>' +
-    '<div id="positions-box" style="display:none;margin-top:12px">' +
-    '<label>Your position(s). Tick all that apply</label>' +
-    positions.map(function(p){
-      return '<label style="display:block;font-weight:normal;margin:8px 0">' +
-        '<input type="checkbox" class="position-check" value="' + p[0] +
-        '" style="width:auto;margin-right:8px">' + p[1] + '</label>';
-    }).join('') + '</div>';
-  const label = password.previousElementSibling;
-  if (label && label.tagName === 'LABEL'){
-    label.parentNode.insertBefore(box, label);
-  } else {
-    password.parentNode.insertBefore(box, password);
-  }
-  document.getElementById('is-current-member').addEventListener('change', function(){
-    window.isCurrentMember = this.value === 'yes';
-    document.getElementById('positions-box').style.display =
-      window.isCurrentMember ? 'block' : 'none';
-    if (!window.isCurrentMember) window.selectedPositions = [];
-  });
-  box.addEventListener('change', function(){
-    window.selectedPositions = Array.from(
-      document.querySelectorAll('.position-check:checked')
-    ).map(function(c){ return c.value; });
-  });
-})();
-  </script>
 </body>
 </html> 
