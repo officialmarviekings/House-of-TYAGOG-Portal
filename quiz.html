@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Area | House of TYAGOG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--deep:#080D18;--royal:#111D32;--mid:#172943;--gold:#D4AF37;--light-gold:#EBD58A;--text:#dbe4f3;--red:#ff9aa2;--green:#b7e332}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Manrope',sans-serif;background:var(--deep);color:#fff;padding:32px 20px 60px}
+.wrap{max-width:820px;margin:auto}
+.eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+h1{font-family:'Cinzel',serif;font-size:clamp(24px,7vw,38px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
+.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:30px}
+h2{font-family:'Cinzel',serif;font-size:20px;text-transform:uppercase}
+.card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:24px;margin-bottom:18px;color:var(--text);line-height:1.7}
+.card h2{color:#fff;margin-bottom:8px}
+.meta{font-size:13px;color:#8fa3c8}
+.failed{font-size:26px;font-weight:800;color:var(--red);text-transform:uppercase;margin-top:12px}
+.passed{font-size:20px;font-weight:800;color:var(--green);margin-top:12px}
+.timer{position:sticky;top:12px;z-index:5;background:var(--gold);color:var(--deep);font-size:24px;font-weight:800;text-align:center;padding:14px;border-radius:999px;margin-bottom:18px}
+label{display:block;font-size:13px;font-weight:700;margin:16px 0 8px}
+textarea,select,input{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
+.choice{display:block;font-weight:400;margin:10px 0}
+.choice input{width:auto;margin-right:10px}
+.btn{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-red{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn-back{width:auto;padding:12px 22px;margin:0 0 20px}
+.qbox{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px;margin-top:16px;background:var(--mid)}
+.message{margin-top:14px;text-align:center;min-height:22px}
+.error{color:var(--red)}
+.person{border-top:1px solid rgba(255,255,255,.14);padding:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">House of TYAGOG</p>
+<h1 id="page-title">Quiz Area</h1>
+<p class="tagline">There is room to grow.</p>
+<div id="content"><div class="card">Loading...</div></div>
+</div>
+<script>
+const supabaseClient = window.supabase.createClient(
+  'https://axxoadsuldobribnjupc.supabase.co',
+  'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
+);
+const classroom = new URLSearchParams(location.search).get('classroom') || '';
+let currentMember = null;
+let quizzes = [];
+let myAttempts = {};
+let canPost = false;
+let questionCount = 0;
+let timerInterval = null;
+let activeQuiz = null;
+let activeQuestions = [];
+let activeAttempt = null;
+let submitting = false;
+
+function esc(v){
+  return String(v == null ? '' : v)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;');
+}
+function isMD(){
+  return currentMember &&
+    (currentMember.role === 'md' || (currentMember.positions || []).includes('MD'));
+}
+function backButton(){
+  return '<button class="btn btn-back" ' +
+    'onclick="location.href=\'classrooms.html\'">Back to Classrooms</button>';
+}
+function isPast(deadline){
+  return deadline && new Date(deadline) < new Date();
+}
+function deadlineText(deadline){
+  return deadline
+    ? 'Deadline: ' + new Date(deadline).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})
+    : 'No deadline';
+}
+
+async function init(){
+  const box = document.getElementById('content');
+  document.getElementById('page-title').textContent =
+    classroom ? classroom + ' Quiz' : 'Quiz Area';
+  if (!classroom){
+    box.innerHTML = backButton() + '<div class="card">No classroom selected.</div>';
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  if (!data.session){
+    box.innerHTML = '<div class="card"><h2>Sign in first</h2>' +
+      '<button class="btn" onclick="location.href=\'index.html\'">Go to Portal</button></div>';
+    return;
+  }
+  const { data: member } = await supabaseClient.from('members').select('*')
+    .eq('auth_user_id', data.session.user.id).single();
+  if (!member){
+    box.innerHTML = '<div class="card">Your account is not approved yet.</div>';
+    return;
+  }
+  currentMember = member;
+  if (!isMD()){
+    const { data: app } = await supabaseClient
+      .from('classroom_applications').select('status')
+      .eq('member_id', member.id).eq('classroom', classroom).maybeSingle();
+    if (!app || app.status !== 'approved'){
+      box.innerHTML = backButton() + '<div class="card"><h2>Not yet</h2>' +
+        '<p>You need approval for ' + esc(classroom) + ' first.</p></div>';
+      return;
+    }
+  }
+  if (isMD()) canPost = true;
+  else {
+    const { data: poster } = await supabaseClient.from('classroom_posters')
+      .select('id').eq('classroom', classroom)
+      .eq('member_id', member.id).maybeSingle();
+    canPost = !!poster;
+  }
+  loadQuizzes();
+}
+
+async function loadQuizzes(){
+  clearInterval(timerInterval);
+  const box = document.getElementById('content');
+  box.innerHTML = backButton() + '<div class="card">Loading quizzes...</div>';
+  const { data, error } = await supabaseClient.from('quizzes')
+    .select('*').eq('classroom', classroom)
+    .order('created_at', {ascending:false});
+  if (error){
+    box.innerHTML = backButton() + '<div class="card">Could not load quizzes.</div>';
+    return;
+  }
+  quizzes = data || [];
+  myAttempts = {};
+  if (quizzes.length){
+    const { data: attempts } = await supabaseClient
+      .from('quiz_attempts').select('*')
+      .eq('member_id', currentMember.id)
+      .in('quiz_id', quizzes.map(function(q){ return q.id; }));
+    (attempts || []).forEach(function(a){ myAttempts[a.quiz_id] = a; });
+  }
+  renderList();
+}
+
+function attemptExpired(quiz, attempt){
+  if (!attempt || attempt.submitted_at) return false;
+  const end = new Date(attempt.started_at).getTime() +
+    Number(quiz.time_limit_minutes) * 60000;
+  return Date.now() > end || isPast(quiz.deadline);
+}
+
+function renderList(){
+  let html = backButton();
+  if (canPost){
+    html += '<button class="btn" style="margin:0 0 20px" ' +
+      'onclick="showCreateForm()">Post Quiz</button>';
+  }
+  if (!quizzes.length){
+    html += '<div class="card">No quizzes yet for ' + esc(classroom) + '.</div>';
+  }
+  html += quizzes.map(function(q){
+    const attempt = myAttempts[q.id];
+    const closed = isPast(q.deadline);
+    let out = '<div class="card"><h2>' + esc(q.title) + '</h2>' +
+      '<p class="meta">Total score: ' + esc(q.total_score) +
+      '<br>Time limit: ' + esc(q.time_limit_minutes) + ' minutes<br>' +
+      deadlineText(q.deadline) + '<br>By ' + esc(q.created_by_name) + '</p>' +
+      (q.instructions ? '<p style="white-space:pre-wrap;margin-top:12px">' +
+        esc(q.instructions) + '</p>' : '');
+    if (attempt && attempt.submitted_at){
+      const pct = Number(q.total_score)
+        ? (Number(attempt.score) / Number(q.total_score)) * 100 : 0;
+      out += '<p style="margin-top:12px">Score: <strong>' +
+        esc(attempt.score) + ' / ' + esc(q.total_score) + '</strong></p>' +
+        (pct < 50 ? '<p class="failed">Failed</p>'
+                  : '<p class="passed">Passed</p>');
+    } else if (attempt && attemptExpired(q, attempt)){
+      out += '<p class="failed">Failed</p>' +
+        '<p class="meta">Time finished before submission.</p>';
+    } else if (attempt){
+      out += '<button class="btn" onclick="startQuiz(\'' + q.id +
+        '\')">Continue Quiz</button>';
+    } else if (closed){
+      out += '<p class="failed">Failed</p>';
+    } else {
+      out += '<button class="btn" onclick="confirmStart(\'' + q.id +
+        '\')">Start Quiz</button>' +
+        '<p class="meta" style="margin-top:10px">One attempt only. ' +
+        'Timer starts immediately.</p>';
+    }
+    if (canPost){
+      out += '<button class="btn btn-red" onclick="showAttempts(\'' + q.id +
+        '\')">View Scores</button>';
+    }
+    if (isMD()){
+      out += '<label>Update deadline</label>' +
+        '<input type="datetime-local" id="deadline-' + q.id + '">' +
+        '<button class="btn btn-red" onclick="updateDeadline(\'' + q.id +
+        '\')">Update Deadline</button>';
+    }
+    return out + '</div>';
+  }).join('');
+  document.getElementById('content').innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+async function updateDeadline(id){
+  const value = document.getElementById('deadline-' + id).value;
+  if (!value){ alert('Choose new deadline first.'); return; }
+  const { error } = await supabaseClient.from('quizzes')
+    .update({deadline: new Date(value).toISOString()}).eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  loadQuizzes();
+}
+
+/* ---------- Create ---------- */
+function showCreateForm(){
+  questionCount = 0;
+  document.getElementById('content').innerHTML =
+    '<button class="btn btn-back" onclick="loadQuizzes()">Back to Quizzes</button>' +
+    '<div class="card"><h2>Post Quiz</h2><p>' + esc(classroom) + '</p>' +
+    '<label>Title</label><textarea id="qz-title" rows="1"></textarea>' +
+    '<label>Instructions</label><textarea id="qz-instructions" rows="3"></textarea>' +
+    '<label>Total score</label><input type="number" id="qz-total" value="100" min="1">' +
+    '<label>Time limit (minutes)</label>' +
+    '<input type="number" id="qz-time" value="10" min="1">' +
+    '<label>Deadline</label><input type="datetime-local" id="qz-deadline">' +
+    '<div id="questions-list"></div>' +
+    '<button class="btn btn-red" onclick="addQuestion()">Add Question</button>' +
+    '<button class="btn" id="qz-submit" onclick="createQuiz()">Publish Quiz</button>' +
+    '<p class="message" id="qz-message"></p></div>';
+  addQuestion();
+  window.scrollTo(0,0);
+}
+
+function addQuestion(){
+  questionCount++;
+  const n = questionCount;
+  const div = document.createElement('div');
+  div.className = 'qbox';
+  div.innerHTML = '<h2>Question ' + n + '</h2>' +
+    '<label>Question</label><textarea id="q-text-' + n + '" rows="2"></textarea>' +
+    '<label>Option A</label><textarea id="q-a-' + n + '" rows="1"></textarea>' +
+    '<label>Option B</label><textarea id="q-b-' + n + '" rows="1"></textarea>' +
+    '<label>Option C</label><textarea id="q-c-' + n + '" rows="1"></textarea>' +
+    '<label>Option D</label><textarea id="q-d-' + n + '" rows="1"></textarea>' +
+    '<label>Correct answer</label><select id="q-correct-' + n + '">' +
+    '<option value="0">A</option><option value="1">B</option>' +
+    '<option value="2">C</option><option value="3">D</option></select>' +
+    '<label>Marks</label><input type="number" id="q-marks-' + n + '" value="1" min="0">';
+  document.getElementById('questions-list').appendChild(div);
+}
+
+async function createQuiz(){
+  const title = document.getElementById('qz-title').value.trim();
+  const instructions = document.getElementById('qz-instructions').value.trim();
+  const total = Number(document.getElementById('qz-total').value);
+  const timeLimit = Number(document.getElementById('qz-time').value);
+  const deadlineValue = document.getElementById('qz-deadline').value;
+  const msg = document.getElementById('qz-message');
+  if (!title || !total || !timeLimit || !deadlineValue){
+    msg.textContent = 'Add title, total score, time limit, and deadline.';
+    msg.className = 'message error';
+    return;
+  }
+  const questions = [];
+  let marksSum = 0;
+  for (let n = 1; n <= questionCount; n++){
+    const text = document.getElementById('q-text-' + n).value.trim();
+    const options = ['a','b','c','d'].map(function(k){
+      return document.getElementById('q-' + k + '-' + n).value.trim();
+    });
+    const marks = Number(document.getElementById('q-marks-' + n).value);
+    if (!text || options.some(function(o){ return !o; }) || !marks){
+      msg.textContent = 'Complete question ' + n + ' fully.';
+      msg.className = 'message error';
+      return;
+    }
+    marksSum += marks;
+    questions.push({
+      question: text, options: options,
+      correct_option: Number(document.getElementById('q-correct-' + n).value),
+      marks: marks, sort_order: n
+    });
+  }
+  if (marksSum !== total){
+    msg.textContent = 'Question marks total ' + marksSum +
+      ', but total score is ' + total + '. Make them equal.';
+    msg.className = 'message error';
+    return;
+  }
+  const button = document.getElementById('qz-submit');
+  button.disabled = true;
+  button.textContent = 'Publishing...';
+  const { data: created, error } = await supabaseClient.from('quizzes').insert({
+    classroom: classroom, title: title,
+    instructions: instructions || null, total_score: total,
+    time_limit_minutes: timeLimit,
+    deadline: new Date(deadlineValue).toISOString(),
+    created_by: currentMember.id, created_by_name: currentMember.full_name
+  }).select().single();
+  if (error){
+    button.disabled = false;
+    button.textContent = 'Publish Quiz';
+    msg.textContent = 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  questions.forEach(function(q){ q.quiz_id = created.id; });
+  const qResult = await supabaseClient.from('quiz_questions').insert(questions);
+  if (qResult.error){
+    msg.textContent = 'Quiz created, questions failed: ' + qResult.error.message;
+    msg.className = 'message error';
+    button.disabled = false;
+    return;
+  }
+  loadQuizzes();
+}
+
+/* ---------- Take quiz ---------- */
+function confirmStart(id){
+  const q = quizzes.find(function(x){ return x.id === id; });
+  if (!confirm('Start "' + q.title + '" now? One attempt only, ' +
+    q.time_limit_minutes + ' minutes.')) return;
+  startQuiz(id);
+}
+
+async function startQuiz(id){
+  activeQuiz = quizzes.find(function(x){ return x.id === id; });
+  if (!activeQuiz || isPast(activeQuiz.deadline)){ loadQuizzes(); return; }
+  activeAttempt = myAttempts[id] || null;
+  if (!activeAttempt){
+    const { data, error } = await supabaseClient.from('quiz_attempts').insert({
+      quiz_id: id, member_id: currentMember.id,
+      member_name: currentMember.full_name,
+      total_score: activeQuiz.total_score,
+      started_at: new Date().toISOString()
+    }).select().single();
+    if (error){ alert('Failed: ' + error.message); return; }
+    activeAttempt = data;
+    myAttempts[id] = data;
+  }
+  if (activeAttempt.submitted_at || attemptExpired(activeQuiz, activeAttempt)){
+    loadQuizzes();
+    return;
+  }
+  const { data: questions } = await supabaseClient.from('quiz_questions')
+    .select('*').eq('quiz_id', id).order('sort_order');
+  activeQuestions = questions || [];
+  submitting = false;
+  document.getElementById('content').innerHTML =
+    '<div class="timer" id="timer">--:--</div>' +
+    '<div class="card"><h2>' + esc(activeQuiz.title) + '</h2>' +
+    '<p class="meta">Total score: ' + esc(activeQuiz.total_score) + '</p>' +
+    activeQuestions.map(function(q, qi){
+      return '<div class="qbox"><p><strong>' + (qi + 1) + '. ' +
+        esc(q.question) + '</strong> (' + esc(q.marks) + ' marks)</p>' +
+        q.options.map(function(option, oi){
+          return '<label class="choice"><input type="radio" name="answer-' + qi +
+            '" value="' + oi + '">' + 'ABCD'[oi] + '. ' + esc(option) + '</label>';
+        }).join('') + '</div>';
+    }).join('') +
+    '<button class="btn" id="quiz-submit" onclick="submitQuiz(false)">' +
+    'Submit Quiz</button></div>';
+  window.scrollTo(0,0);
+  updateTimer();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimer, 500);
+}
+
+function timeLeftMs(){
+  const endByLimit = new Date(activeAttempt.started_at).getTime() +
+    Number(activeQuiz.time_limit_minutes) * 60000;
+  const endByDeadline = activeQuiz.deadline
+    ? new Date(activeQuiz.deadline).getTime() : Infinity;
+  return Math.min(endByLimit, endByDeadline) - Date.now();
+}
+
+function updateTimer(){
+  const left = timeLeftMs();
+  const el = document.getElementById('timer');
+  if (!el){ clearInterval(timerInterval); return; }
+  if (left <= 0){
+    el.textContent = '00:00';
+    clearInterval(timerInterval);
+    submitQuiz(true);
+    return;
+  }
+  const seconds = Math.ceil(left / 1000);
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+async function submitQuiz(auto){
+  if (submitting) return;
+  if (!auto && !confirm('Submit quiz now? You cannot change answers after.')) return;
+  submitting = true;
+  clearInterval(timerInterval);
+  const answers = [];
+  let score = 0;
+  activeQuestions.forEach(function(q, i){
+    const chosen = document.querySelector('input[name="answer-' + i + '"]:checked');
+    const value = chosen ? Number(chosen.value) : -1;
+    answers.push(value);
+    if (value === q.correct_option) score += Number(q.marks);
+  });
+  const { error } = await supabaseClient.from('quiz_attempts').update({
+    answers: answers, score: score,
+    total_score: activeQuiz.total_score,
+    submitted_at: new Date().toISOString()
+  }).eq('id', activeAttempt.id);
+  if (error){
+    submitting = false;
+    alert('Failed: ' + error.message);
+    return;
+  }
+  if (auto) alert('Time finished. Quiz submitted automatically.');
+  loadQuizzes();
+}
+
+/* ---------- Scores ---------- */
+async function showAttempts(id){
+  const q = quizzes.find(function(x){ return x.id === id; });
+  const box = document.getElementById('content');
+  box.innerHTML = '<div class="card">Loading scores...</div>';
+  const { data: attempts } = await supabaseClient.from('quiz_attempts')
+    .select('*').eq('quiz_id', id).order('score', {ascending:false});
+  const list = attempts || [];
+  let html = '<button class="btn btn-back" onclick="loadQuizzes()">' +
+    'Back to Quizzes</button>' +
+    '<div class="card"><h2>' + esc(q.title) + '</h2>' +
+    '<p class="meta">Total score: ' + esc(q.total_score) + '</p></div>';
+  if (!list.length){
+    html += '<div class="card">No attempts yet.</div>';
+  } else {
+    html += '<div class="card">' + list.map(function(a){
+      const done = !!a.submitted_at;
+      const pct = done && Number(q.total_score)
+        ? (Number(a.score) / Number(q.total_score)) * 100 : 0;
+      return '<div class="person"><strong>' + esc(a.member_name) +
+        '</strong><br><span class="meta">' +
+        (done ? 'Score: ' + esc(a.score) + ' / ' + esc(q.total_score) +
+          (pct < 50 ? ' - Failed' : ' - Passed')
+              : 'Started, not submitted') +
+        '</span></div>';
+    }).join('') + '</div>';
+  }
+  box.innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+init();
+</script>
+</body>
+</html>
