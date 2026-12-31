@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classrooms | House of TYAGOG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--deep:#080D18;--royal:#111D32;--mid:#172943;--gold:#D4AF37;--light-gold:#EBD58A;--blue:#3B82F6;--text:#dbe4f3;--red:#ff9aa2;--green:#b7e332}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Manrope',sans-serif;background:var(--deep);color:#fff;padding:32px 20px 60px}
+.wrap{max-width:820px;margin:auto}
+.eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+h1{font-family:'Cinzel',serif;font-size:clamp(28px,8vw,42px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
+.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:30px}
+h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
+.card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:26px;margin-bottom:20px;color:var(--text);line-height:1.7}
+.card h2{color:#fff;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.class-card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:18px;padding:24px 16px;text-align:center;cursor:pointer;color:#fff;font-weight:800;font-size:16px;font-family:inherit}
+.class-card:active{background:var(--mid)}
+.class-card svg{width:34px;height:34px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto 10px}
+.class-card .status{display:block;font-size:12px;font-weight:700;margin-top:8px;color:#8fa3c8;text-transform:uppercase;letter-spacing:.08em}
+.class-card .status.approved{color:var(--green)}
+.class-card .status.pending{color:var(--light-gold)}
+label{display:block;font-size:13px;font-weight:700;margin:18px 0 8px}
+textarea{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
+textarea:focus{outline:2px solid var(--gold);border-color:transparent}
+.choice{display:block;font-weight:400;margin:8px 0}
+.choice input{width:auto;margin-right:8px}
+.btn{width:100%;margin-top:24px;padding:15px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-green{background:var(--green)}
+.btn-red{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn-back{width:auto;padding:12px 22px;margin:0 0 20px}
+.message{margin-top:16px;font-size:15px;line-height:1.6;text-align:center;min-height:22px}
+.error{color:var(--red)}.success{color:var(--green)}
+.section-item{display:flex;align-items:center;gap:14px;width:100%;padding:18px;margin-bottom:12px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:var(--mid);color:#fff;font-size:16px;font-weight:800;text-align:left;font-family:inherit;cursor:pointer}
+.section-item svg{width:24px;height:24px;min-width:24px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px;margin-top:16px;background:var(--mid)}
+.app h3{font-family:'Marcellus',serif;font-size:22px;color:var(--light-gold);margin-bottom:10px}
+.app p{font-size:14px;line-height:1.8;word-break:break-word}
+.hidden{display:none !important}
+@media (max-width:560px){.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">House of TYAGOG</p>
+<h1>Classrooms</h1>
+<p class="tagline">There is room to grow.</p>
+<div id="content"><div class="card">Loading...</div></div>
+</div>
+<script>
+const supabaseClient = window.supabase.createClient(
+  'https://axxoadsuldobribnjupc.supabase.co',
+  'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
+);
+let currentMember = null;
+let myApplications = {};
+
+const CLASSROOMS = [
+  'Singing Classroom','The Keyboard Classroom','Drums Classroom',
+  'Drama Classroom','Business Classroom','Relationship Classroom',
+  'Faith Classroom','Life Classroom','Career Classroom','Health Classroom'
+];
+const SECTIONS = [
+  ['Tutorials','<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'],
+  ['Assignments','<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>'],
+  ['Tasks','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/>'],
+  ['Quiz Area','<circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.8.3-.9 1-.9 1.7"/><path d="M12 17h.01"/>'],
+  ['Deans Office','<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M10 21v-6h4v6"/>']
+];
+const CAP_ICON = '<svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v5"/></svg>';
+
+function esc(v){
+  return String(v == null ? '-' : v)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;');
+}
+function isMD(){
+  return currentMember &&
+    (currentMember.role === 'md' || (currentMember.positions || []).includes('MD'));
+}
+
+async function init(){
+  const box = document.getElementById('content');
+  const { data } = await supabaseClient.auth.getSession();
+  if (!data.session){
+    box.innerHTML = '<div class="card"><h2>Sign in first</h2>' +
+      '<p>Please sign in to the Member Portal, then open Classrooms again.</p>' +
+      '<button class="btn" onclick="location.href=\'index.html\'">Go to Portal</button></div>';
+    return;
+  }
+  const { data: member } = await supabaseClient.from('members').select('*')
+    .eq('auth_user_id', data.session.user.id).single();
+  if (!member){
+    box.innerHTML = '<div class="card">Your account is not approved yet.</div>';
+    return;
+  }
+  currentMember = member;
+  await loadMyApplications();
+  showClassrooms();
+}
+
+async function loadMyApplications(){
+  const { data } = await supabaseClient.from('classroom_applications')
+    .select('*').eq('member_id', currentMember.id);
+  myApplications = {};
+  (data || []).forEach(function(a){ myApplications[a.classroom] = a; });
+}
+
+function showClassrooms(){
+  const box = document.getElementById('content');
+  let html = '';
+  if (isMD()){
+    html += '<button class="btn" style="margin:0 0 20px" ' +
+      'onclick="showPendingApplications()">MD: Pending Classroom Applications</button>';
+  }
+  html += '<div class="grid">' + CLASSROOMS.map(function(name){
+    const app = myApplications[name];
+    let status = 'Tap to apply';
+    let cls = '';
+    if (app && app.status === 'approved'){ status = 'Approved - Enter'; cls = 'approved'; }
+    else if (app && app.status === 'pending'){ status = 'Application pending'; cls = 'pending'; }
+    else if (app && app.status === 'rejected'){ status = 'Not approved - Tap to reapply'; }
+    return '<button class="class-card" onclick="openClassroom(\'' + name + '\')">' +
+      CAP_ICON + esc(name) +
+      '<span class="status ' + cls + '">' + status + '</span></button>';
+  }).join('') + '</div>';
+  box.innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+function backButton(){
+  return '<button class="btn btn-back" onclick="showClassrooms()">Back to Classrooms</button>';
+}
+
+function openClassroom(name){
+  const app = myApplications[name];
+  if (app && app.status === 'approved') showSections(name);
+  else if (app && app.status === 'pending') showPendingMessage(name);
+  else showApplicationForm(name);
+}
+
+function showPendingMessage(name){
+  document.getElementById('content').innerHTML = backButton() +
+    '<div class="card"><h2>' + esc(name) + '</h2>' +
+    '<p>Your application has been submitted. We will let you know when it is approved.</p></div>';
+  window.scrollTo(0,0);
+}
+
+function showApplicationForm(name){
+  document.getElementById('content').innerHTML = backButton() +
+    '<div class="card"><h2>Apply: ' + esc(name) + '</h2>' +
+    '<label>Why do you want to join this class?</label>' +
+    '<textarea id="why-join" rows="4"></textarea>' +
+    '<label>What do you hope to achieve here?</label>' +
+    '<textarea id="hope-achieve" rows="4"></textarea>' +
+    '<label>Will you fully engage in every activity and carry out every task?</label>' +
+    '<label class="choice"><input type="radio" name="engage" value="Yes">A. Yes</label>' +
+    '<label class="choice"><input type="radio" name="engage" value="No">B. No</label>' +
+    '<label>Will you respect the leadership and your fellow members?</label>' +
+    '<label class="choice"><input type="radio" name="respect" value="Yes">A. Yes</label>' +
+    '<label class="choice"><input type="radio" name="respect" value="No">B. No</label>' +
+    '<button class="btn" id="apply-button" onclick="submitApplication(\'' + name + '\')">' +
+    'Submit Application</button>' +
+    '<p class="message" id="apply-message"></p></div>';
+  window.scrollTo(0,0);
+}
+
+async function submitApplication(name){
+  const why = document.getElementById('why-join').value.trim();
+  const hope = document.getElementById('hope-achieve').value.trim();
+  const engage = document.querySelector('input[name="engage"]:checked');
+  const respect = document.querySelector('input[name="respect"]:checked');
+  const msg = document.getElementById('apply-message');
+  if (!why || !hope || !engage || !respect){
+    msg.textContent = 'Please answer all four questions.';
+    msg.className = 'message error';
+    return;
+  }
+  const button = document.getElementById('apply-button');
+  button.disabled = true;
+  button.textContent = 'Submitting...';
+  const row = {
+    member_id: currentMember.id,
+    member_name: currentMember.full_name,
+    classroom: name,
+    why_join: why,
+    hope_achieve: hope,
+    will_engage: engage.value,
+    will_respect: respect.value,
+    status: 'pending'
+  };
+  const existing = myApplications[name];
+  let error;
+  if (existing){
+    const result = await supabaseClient.from('classroom_applications')
+      .update(row).eq('id', existing.id);
+    error = result.error;
+  } else {
+    const result = await supabaseClient.from('classroom_applications').insert(row);
+    error = result.error;
+  }
+  button.disabled = false;
+  button.textContent = 'Submit Application';
+  if (error){
+    msg.textContent = 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  await loadMyApplications();
+  showPendingMessage(name);
+}
+
+function showSections(name){
+  document.getElementById('content').innerHTML = backButton() +
+    '<div class="card"><h2>' + esc(name) + '</h2>' +
+    '<p>Welcome. Choose a section.</p></div>' +
+    SECTIONS.map(function(s){
+      return '<button class="section-item" onclick="openSection(\'' +
+        name + '\',\'' + s[0] + '\')">' +
+        '<svg viewBox="0 0 24 24">' + s[1] + '</svg>' +
+        s[0].replace('Deans', "Dean's") + '</button>';
+    }).join('');
+  window.scrollTo(0,0);
+}
+
+function openSection(classroom, section){
+  document.getElementById('content').innerHTML =
+    '<button class="btn btn-back" onclick="showSections(\'' + classroom + '\')">' +
+    'Back to ' + esc(classroom) + '</button>' +
+    '<div class="card"><h2>' + esc(section.replace('Deans', "Dean's")) + '</h2>' +
+    '<p>' + esc(classroom) + '</p>' +
+    '<p style="margin-top:10px">Coming soon.</p></div>';
+  window.scrollTo(0,0);
+}
+
+/* ---------- MD approval ---------- */
+async function showPendingApplications(){
+  const box = document.getElementById('content');
+  box.innerHTML = backButton() + '<div class="card">Loading...</div>';
+  const { data, error } = await supabaseClient
+    .from('classroom_applications').select('*')
+    .eq('status','pending').order('created_at', {ascending:true});
+  if (error){
+    box.innerHTML = backButton() +
+      '<div class="card">Could not load applications.</div>';
+    return;
+  }
+  let html = backButton() +
+    '<div class="card"><h2>Pending Classroom Applications</h2>';
+  if (!data.length){
+    html += '<p>No pending applications.</p>';
+  } else {
+    html += data.map(function(a){
+      return '<div class="app"><h3>' + esc(a.member_name) + '</h3>' +
+        '<p><strong>Classroom:</strong> ' + esc(a.classroom) + '<br>' +
+        '<strong>Why join:</strong> ' + esc(a.why_join) + '<br>' +
+        '<strong>Hope to achieve:</strong> ' + esc(a.hope_achieve) + '<br>' +
+        '<strong>Will fully engage:</strong> ' + esc(a.will_engage) + '<br>' +
+        '<strong>Will respect leadership and members:</strong> ' +
+        esc(a.will_respect) + '</p>' +
+        '<button class="btn btn-green" onclick="decideApplication(\'' +
+        a.id + '\',\'approved\')">Approve</button>' +
+        '<button class="btn btn-red" onclick="decideApplication(\'' +
+        a.id + '\',\'rejected\')">Reject</button></div>';
+    }).join('');
+  }
+  box.innerHTML = html + '</div>';
+  window.scrollTo(0,0);
+}
+
+async function decideApplication(id, status){
+  if (!confirm(status === 'approved'
+    ? 'Approve this application?'
+    : 'Reject this application?')) return;
+  const { error } = await supabaseClient.from('classroom_applications')
+    .update({status: status}).eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  await loadMyApplications();
+  showPendingApplications();
+}
+
+init();
+</script>
+</body>
+</html>
