@@ -232,11 +232,11 @@ function showSections(name){
 }
 
 function openSection(classroom, section){
-  if (section === 'Tutorials'){
-      if (section === 'Discussion Forum'){
+  if (section === 'Discussion Forum'){
     location.href = 'forum.html?classroom=' + encodeURIComponent(classroom);
     return;
-      }
+  }
+  if (section === 'Tutorials'){
     location.href = 'tutorials.html?classroom=' + encodeURIComponent(classroom);
     return;
   }
