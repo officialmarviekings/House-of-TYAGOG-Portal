@@ -1612,3 +1612,32 @@ buildMenu = function(){
     });
   }, 800);
 })();
+// ===== Blue sidebar icons =====
+(function(){
+  const ICONS = {
+    home:"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+    members:"M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+    financials:"M21 7H5a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h14v2H6v2h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1zm-4 7.5A1.5 1.5 0 1 0 17 11.5a1.5 1.5 0 0 0 0 3z",
+    data:"M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z",
+    attendance:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+    files:"M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z",
+    gallery:"M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z",
+    chat:"M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z",
+    departments:"M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c4.42 0 8 2.24 8 5v3H4v-3c0-2.76 3.58-5 8-5z",
+    growth:"M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z",
+    profile:"M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-11 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm-4 9c0-2 2.24-3 4-3s4 1 4 3v1H5v-1zm15 1h-6v-2h6v2zm0-4h-6v-2h6v2z"
+  };
+  const css = document.createElement("style");
+  css.textContent = `.nav-item span svg{width:22px;height:22px;fill:#1e9bf0;display:block}`;
+  document.head.appendChild(css);
+  const t = setInterval(function(){
+    const items = document.querySelectorAll(".nav-item");
+    if (!items.length) return;
+    items.forEach(function(n){
+      const path = ICONS[n.dataset.page];
+      if (path) n.querySelector("span").innerHTML =
+        `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+    });
+    clearInterval(t);
+  }, 500);
+})();
