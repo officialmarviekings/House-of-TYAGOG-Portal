@@ -1354,13 +1354,12 @@ async function buildStats2(){
   }
 }
 setInterval(buildStats2, 1500);
-// ===== Stats Diagnostic =====
+// ===== Stats Diagnostic 2 =====
 setTimeout(function(){
   const grid = document.getElementById("menu-grid");
   const box = document.createElement("div");
   box.className = "panel";
-  box.innerHTML = "TEST CARD: menu found = " + !!grid +
-    ", member = " + (currentMember ? currentMember.full_name : "none");
+  box.innerHTML = "TEST CARD 2: menu found = " + !!grid;
   if (grid) grid.parentNode.insertBefore(box, grid);
   else document.body.appendChild(box);
 }, 3000);
