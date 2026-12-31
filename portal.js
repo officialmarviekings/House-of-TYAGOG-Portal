@@ -2369,3 +2369,48 @@ setInterval(function(){
     node = node.parentElement;
   }
 }, 700);
+// ===== Layout Balance Fix =====
+setInterval(function(){
+  let sidebar = null;
+  document.querySelectorAll("div, aside, nav").forEach(function(el){
+    const t = el.textContent || "";
+    if (t.includes("TYAGOG") && t.includes("Dashboard") &&
+        t.includes("Gallery") && t.includes("Profile") && !t.includes("WELCOME")){
+      if (!sidebar || t.length < sidebar.textContent.length) sidebar = el;
+    }
+  });
+  if (!sidebar) return;
+  const collapsed = sidebar.style.display === "none";
+
+  // The layout holding sidebar + content: collapse its columns too
+  const layout = sidebar.parentElement;
+  if (layout){
+    if (collapsed){
+      if (!layout.dataset.savedCols)
+        layout.dataset.savedCols = layout.style.gridTemplateColumns || "none";
+      layout.style.gridTemplateColumns = "minmax(0,1fr)";
+    } else if (layout.dataset.savedCols){
+      layout.style.gridTemplateColumns =
+        layout.dataset.savedCols === "none" ? "" : layout.dataset.savedCols;
+      delete layout.dataset.savedCols;
+    }
+  }
+
+  // Stretch every ancestor of the stats to full width when collapsed
+  const stats = document.getElementById("tyagog-stats");
+  if (stats && collapsed){
+    let node = stats;
+    while (node && node !== document.body){
+      node.style.width = "100%";
+      node.style.maxWidth = "100%";
+      node.style.marginLeft = "0";
+      node.style.marginRight = "0";
+      node.style.flex = "1 1 auto";
+      node.style.gridColumn = "1 / -1";
+      node.style.boxSizing = "border-box";
+      node = node.parentElement;
+    }
+    document.body.style.paddingLeft = "14px";
+    document.body.style.paddingRight = "14px";
+  }
+}, 500);
