@@ -1230,7 +1230,7 @@ async function decideClaim(id, decision){
       margin:10px 6px 10px 0 !important;cursor:pointer !important;
       font-family:inherit !important;}
     button.save{background:linear-gradient(180deg,#b7e332,#8fbf1f) !important;}
-    button.reject{background:linear-gradient(180deg,#ff9aa2,#e56b76) !important;color:#fff !important;}
+    button.reject{background:linear-gradient(180deg,#e53935,#b71c1c) !important;color:#fff !important;}
     input,select,textarea{background:#0d1e3a !important;color:#fff !important;
       border:1px solid rgba(235,213,138,.35) !important;border-radius:12px !important;
       padding:13px !important;width:100% !important;box-sizing:border-box !important;
