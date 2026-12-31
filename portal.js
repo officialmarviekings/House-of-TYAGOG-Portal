@@ -64,7 +64,8 @@ const ICONS = {
   events:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   constitution:'<path d="M12 3v18M5 7l7-4 7 4"/><path d="M3 13l2-6 2 6a3.5 3.5 0 0 1-4 0zM17 13l2-6 2 6a3.5 3.5 0 0 1-4 0z"/><path d="M8 21h8"/>',
   minutes:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
-  chat:'<path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8 11h8M8 15h5"/>',
+    classrooms:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v5"/>',
+   chat:'<path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8 11h8M8 15h5"/>',
   members:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7M17.5 14.5a6.5 6.5 0 0 1 4 5.5"/>',
   applications:'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 5v6M16 8h6"/>',
   profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -82,6 +83,7 @@ const NAV = [
   ['attendance','Attendance'],
   ['events','Events'],
   ['constitution','The Constitution'],
+     ['classrooms','Classrooms'],
   ['minutes','Meeting Minutes'],
   ['chat','Chat'],
   ['members','Members Directory'],
@@ -121,6 +123,7 @@ const PANEL_TITLES = {
 function goTo(key){
   closeSidebar();
   if (key === 'logout'){ logout(); return; }
+     if (key === 'classrooms'){ window.open('classrooms.html', '_blank'); return; }
   if (key === 'dashboard'){
     showView('dashboard');
     document.getElementById('nav-dashboard').classList.add('active');
