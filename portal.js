@@ -2615,3 +2615,18 @@ setInterval(function(){
   const stats = document.getElementById("tyagog-stats");
   if (stats) stats.style.setProperty("display", "block", "important");
 }, 800);
+// ===== Diagnostic =====
+setTimeout(function(){
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;" +
+    "background:#fff;color:#000;padding:14px;border-radius:12px;font-size:14px;line-height:1.7";
+  const welcome = document.body.textContent.includes("WELCOME");
+  const stats = !!document.getElementById("tyagog-stats");
+  const member = (typeof currentMember !== "undefined" && currentMember)
+    ? currentMember.full_name + " / " + currentMember.role : "NONE";
+  box.textContent = "DIAGNOSTIC | Member: " + member +
+    " | Welcome in page: " + welcome +
+    " | Stats built: " + stats +
+    " | Page text length: " + document.body.textContent.length;
+  document.body.appendChild(box);
+}, 3000);
