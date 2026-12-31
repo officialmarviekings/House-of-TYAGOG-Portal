@@ -2669,3 +2669,25 @@ setTimeout(function(){
   }
   document.body.appendChild(box);
 }, 3000);
+// ===== Pull Content Up =====
+setInterval(function(){
+  let target = null;
+  document.querySelectorAll("*").forEach(function(el){
+    if (el.children.length === 0 &&
+        el.textContent.includes("Welcome,")) target = el;
+  });
+  if (!target) return;
+
+  let node = target;
+  while (node && node !== document.body){
+    node.style.marginTop = "0";
+    node.style.paddingTop = "0";
+    node.style.alignSelf = "flex-start";
+    node.style.verticalAlign = "top";
+    if (node.parentElement){
+      node.parentElement.style.alignItems = "flex-start";
+      node.parentElement.style.alignContent = "flex-start";
+    }
+    node = node.parentElement;
+  }
+}, 800);
