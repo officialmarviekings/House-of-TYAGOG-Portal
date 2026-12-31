@@ -1309,3 +1309,48 @@ async function buildDashboardStats(){
     </div>`;
 }
 setInterval(buildDashboardStats, 1500);
+// ===== Dashboard Stats Fix =====
+async function buildStats2(){
+  const grid = document.getElementById("menu-grid");
+  if (!grid || !currentMember) return;
+  if (document.getElementById("dash-stats2")) return;
+  const box = document.createElement("div");
+  box.id = "dash-stats2";
+  box.className = "panel";
+  box.innerHTML = "Loading House numbers...";
+  grid.parentNode.insertBefore(box, grid);
+  try {
+    const m = await supabaseClient.from("members").select("id").eq("status","active");
+    const d = await supabaseClient.from("debts").select("*").eq("approval_status","approved");
+    const debts = d.data || [];
+    const totalDebt = debts.reduce(function(s,x){ return s+Number(x.amount); },0);
+    const paidDebt = debts.reduce(function(s,x){
+      return s + (x.status==="paid" ? Number(x.amount) : Number(x.amount_paid||0));
+    },0);
+    const pct = totalDebt ? Math.round(paidDebt/totalDebt*100) : 100;
+    const monthStart = new Date(); monthStart.setDate(1);
+    const p = await supabaseClient.from("payments").select("*")
+      .eq("status","success").gte("created_at", monthStart.toISOString());
+    const collected = (p.data||[]).reduce(function(s,x){ return s+Number(x.amount); },0);
+    const a = await supabaseClient.from("attendance").select("session_key")
+      .gte("session_date", monthStart.toISOString().slice(0,10));
+    const meetings = new Set((a.data||[]).map(function(x){ return x.session_key; })).size;
+    box.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center">
+        <div><div class="stat-num">${(m.data||[]).length}</div>
+        <div class="stat-label">Active Members of the House</div></div>
+        <div><div class="ring" style="background:conic-gradient(#EBD58A ${pct*3.6}deg, rgba(255,255,255,.12) 0deg)">
+        <div class="ring-inner">${pct}%</div></div>
+        <div class="stat-label" style="text-align:center">Debts Cleared</div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-num">${meetings}</div>
+        <div class="stat-label">Meetings Held This Month</div></div>
+        <div class="stat-card"><div class="stat-num" style="font-size:26px">${money(collected)}</div>
+        <div class="stat-label">Collected This Month</div></div>
+      </div>`;
+  } catch(e){
+    box.innerHTML = "Stats error: " + e.message;
+  }
+}
+setInterval(buildStats2, 1500);
