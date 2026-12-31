@@ -68,6 +68,7 @@ const CLASSROOMS = [
   'Faith Classroom','Life Classroom','Career Classroom','Health Classroom'
 ];
 const SECTIONS = [
+    ['Discussion Forum','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],
   ['Tutorials','<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'],
   ['Assignments','<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>'],
   ['Tasks','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/>'],
@@ -232,6 +233,10 @@ function showSections(name){
 
 function openSection(classroom, section){
   if (section === 'Tutorials'){
+      if (section === 'Discussion Forum'){
+    location.href = 'forum.html?classroom=' + encodeURIComponent(classroom);
+    return;
+      }
     location.href = 'tutorials.html?classroom=' + encodeURIComponent(classroom);
     return;
   }
