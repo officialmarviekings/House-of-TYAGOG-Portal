@@ -1440,3 +1440,122 @@ buildStats3 = async function(){
     </div>`;
 };
 setInterval(buildStats3, 1500);
+// ===== Sidebar Shell =====
+(function(){
+  const css = document.createElement("style");
+  css.textContent = `
+  body{padding:0}
+  .wrap{max-width:none}
+  #dashboard{padding:22px 16px 60px 104px;max-width:760px;margin:auto}
+  #sidebar{position:fixed;left:0;top:0;bottom:0;width:88px;background:linear-gradient(180deg,#0d2145,#050d1f);
+    border-right:1px solid rgba(212,175,55,.35);display:flex;flex-direction:column;align-items:center;
+    padding:16px 6px;gap:6px;overflow-y:auto;z-index:50}
+  .nav-item{width:100%;text-align:center;padding:10px 2px;border-radius:14px;cursor:pointer;color:#dbe4f3}
+  .nav-item span{display:block;font-size:22px;margin-bottom:3px}
+  .nav-item small{font-size:10px;font-weight:700;letter-spacing:.04em}
+  .nav-item.active{background:rgba(212,175,55,.18);color:#EBD58A}
+  .page{display:none}
+  .page.active{display:block}
+  .page .panel{display:block}
+  #menu-grid{display:none}
+  .sub-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .sub-nav button{width:auto;margin:0;padding:10px 16px;font-size:12px}
+  `;
+  document.head.appendChild(css);
+})();
+
+const NAV = [
+  ["home","🏠","Dashboard"],
+  ["members","👥","Members"],
+  ["financials","💰","Financials"],
+  ["data","🗂️","Data"],
+  ["attendance","✅","Attendance"],
+  ["files","📁","Files"],
+  ["gallery","🖼️","Gallery"],
+  ["chat","💬","Chat"],
+  ["departments","🎭","Depts"],
+  ["growth","🌱","Growth"],
+  ["profile","🪪","Profile"]
+];
+
+function showPage(name){
+  document.querySelectorAll(".page").forEach(function(p){ p.classList.remove("active"); });
+  document.querySelectorAll(".nav-item").forEach(function(n){
+    n.classList.toggle("active", n.dataset.page === name);
+  });
+  const page = document.getElementById("page-" + name);
+  if (page) page.classList.add("active");
+  window.scrollTo({top:0, behavior:"smooth"});
+  if (name === "financials") renderFinancials();
+  if (name === "attendance") renderAttendance();
+  if (name === "chat") renderChat();
+  if (name === "members" && typeof renderMemberCards === "function") renderMemberCards();
+}
+
+function buildShell(){
+  if (document.getElementById("sidebar")) return;
+  const dash = document.getElementById("dashboard");
+  const sidebar = document.createElement("div");
+  sidebar.id = "sidebar";
+  sidebar.innerHTML = NAV.map(function(n){
+    return `<div class="nav-item" data-page="${n[0]}" onclick="showPage('${n[0]}')"><span>${n[1]}</span><small>${n[2]}</small></div>`;
+  }).join("");
+  document.body.appendChild(sidebar);
+
+  function makePage(id){
+    const d = document.createElement("div");
+    d.className = "page"; d.id = "page-" + id;
+    dash.appendChild(d);
+    return d;
+  }
+  const home = makePage("home");
+  home.appendChild(dash.querySelector(".card"));
+  home.appendChild(document.getElementById("dash-stats3"));
+  const warnings = document.getElementById("my-warnings");
+  if (warnings) home.appendChild(warnings);
+
+  const members = makePage("members");
+  members.appendChild(document.getElementById("members-card"));
+  members.appendChild(document.getElementById("birthdays-card"));
+  document.getElementById("members-card").classList.remove("hidden");
+  document.getElementById("birthdays-card").classList.remove("hidden");
+
+  const fin = makePage("financials");
+  fin.appendChild(document.getElementById("panel-financials"));
+
+  const data = makePage("data");
+  data.innerHTML = `<div class="sub-nav">
+    <button onclick="showPanel('announcements')">Announcements</button>
+    <button onclick="showPanel('events')">Events</button>
+    <button onclick="showPanel('constitution')">Constitution</button>
+    <button onclick="showPanel('minutes')">Minutes</button>
+    <button onclick="showPanel('blogger')">Blogger</button></div>`;
+  ["announcements","events","constitution","minutes","blogger"].forEach(function(n){
+    const p = document.getElementById("panel-" + n);
+    if (p){ p.style.display = "none"; data.appendChild(p); }
+  });
+
+  const att = makePage("attendance");
+  att.appendChild(document.getElementById("panel-attendance"));
+
+  ["files","gallery","departments","growth"].forEach(function(n){
+    const p = makePage(n);
+    p.innerHTML = `<div class="card"><h2>${n}</h2><p class="message" style="text-align:left">Coming soon. We build this next.</p></div>`;
+  });
+
+  const chat = makePage("chat");
+  chat.appendChild(document.getElementById("panel-chat"));
+
+  const profile = makePage("profile");
+  document.querySelectorAll("#dashboard > .card").forEach(function(c){ profile.appendChild(c); });
+  const apps = document.getElementById("applications-card");
+  if (apps) profile.appendChild(apps);
+
+  showPage("home");
+}
+
+const prevBuildMenuShell = buildMenu;
+buildMenu = function(){
+  prevBuildMenuShell();
+  buildShell();
+};
