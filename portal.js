@@ -1601,3 +1601,14 @@ buildMenu = function(){
     clearInterval(logoTimer);
   }, 500);
 })();
+// ===== Remove old menu tiles =====
+(function(){
+  const css = document.createElement("style");
+  css.textContent = `#menu-grid{display:none !important}`;
+  document.head.appendChild(css);
+  setInterval(function(){
+    document.querySelectorAll("button").forEach(function(b){
+      if (b.textContent.includes("BLOGGER PANEL") && !b.closest(".panel")) b.remove();
+    });
+  }, 800);
+})();
