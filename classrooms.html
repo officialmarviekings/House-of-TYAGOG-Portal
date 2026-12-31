@@ -141,7 +141,7 @@ function backButton(){
 
 function openClassroom(name){
   const app = myApplications[name];
-  if (app && app.status === 'approved') showSections(name);
+    if (isMD() || (app && app.status === 'approved')) showSections(name);
   else if (app && app.status === 'pending') showPendingMessage(name);
   else showApplicationForm(name);
 }
