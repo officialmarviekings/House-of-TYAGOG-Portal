@@ -1641,3 +1641,77 @@ buildMenu = function(){
     clearInterval(t);
   }, 500);
 })();
+// ===== Members Card Gallery =====
+let memberCardsData = [];
+async function renderMemberCards(){
+  const card = document.getElementById("members-card");
+  if (!card || !currentMember) return;
+  if (!memberCardsData.length){
+    const { data } = await supabaseClient.from("members").select("*")
+      .eq("status","active").order("full_name",{ascending:true});
+    memberCardsData = data || [];
+  }
+  card.innerHTML = `
+    <h2 style="margin-bottom:6px">Members</h2>
+    <p style="color:#8fa3c8;font-size:14px">${memberCardsData.length} registered member(s)</p>
+    <input id="mc-search" placeholder="Search name or department" style="margin-top:16px" oninput="drawMemberCards()">
+    <div class="row" style="margin-top:4px">
+      <div><label>Department</label>
+      <select id="mc-dept" onchange="drawMemberCards()">
+        <option value="">All</option><option>SIN</option><option>DRA</option>
+        <option>KEY</option><option>DRM</option><option>CON</option></select></div>
+      <div><label>Class</label>
+      <select id="mc-class" onchange="drawMemberCards()">
+        <option value="">All</option><option value="REG">Regular</option>
+        <option value="PRO">Probation</option><option value="EXE">Executive</option></select></div>
+    </div>
+    <div id="mc-grid" style="display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px"></div>`;
+  drawMemberCards();
+}
+function drawMemberCards(){
+  const q = (document.getElementById("mc-search").value || "").toLowerCase();
+  const dept = document.getElementById("mc-dept").value;
+  const cls = document.getElementById("mc-class").value;
+  const list = memberCardsData.filter(function(m){
+    return (!q || m.full_name.toLowerCase().includes(q) ||
+      (m.department_code||"").toLowerCase().includes(q)) &&
+      (!dept || m.department_code === dept) &&
+      (!cls || m.classification === cls);
+  });
+  document.getElementById("mc-grid").innerHTML = list.length ? list.map(function(m){
+    const exec = (m.positions||[]).length || m.role === "md" || m.role === "admin";
+    const pic = m.avatar_url
+      ? `<img src="${m.avatar_url}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #D4AF37">`
+      : `<div style="width:96px;height:96px;border-radius:50%;border:3px solid #D4AF37;background:#0d2145;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:36px;color:#EBD58A">${esc(m.full_name.charAt(0))}</div>`;
+    const badge = exec
+      ? `<div style="position:absolute;right:2px;bottom:4px;width:26px;height:26px;border-radius:50%;background:#1e9bf0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid #071426">✓</div>` : "";
+    const title = (m.positions||[]).length ? m.positions.join(", ") : (m.department_code || "Member");
+    const extra = isMD() ? `
+      <strong>Code:</strong> ${esc(m.member_code)}<br>
+      <strong>Classification:</strong> ${esc(m.classification)}<br>
+      <strong>Birthday:</strong> ${esc(birthdayText(m))}<br>
+      <strong>Address:</strong> ${esc(m.address)}<br>
+      <strong>Joined:</strong> ${esc(m.date_joined)}<br>
+      <strong>Skills:</strong> ${esc(m.skills)}<br>
+      <strong>Emergency:</strong> ${esc(m.emergency_contact)}<br>
+      <strong>Church:</strong> ${esc(m.church_status)}<br>` : "";
+    return `<div style="background:#071426;border:1px solid rgba(143,163,200,.18);border-radius:18px;padding:24px 18px;text-align:center">
+      <div style="position:relative;width:96px;margin:auto">${pic}${badge}</div>
+      <div style="font-size:20px;font-weight:800;margin-top:14px">${esc(m.full_name)}</div>
+      <div style="color:#8fa3c8;font-size:14px;margin-top:3px">${esc(title)}${m.department_code ? " · " + esc(m.department_code) : ""}</div>
+      <div style="border-top:1px solid rgba(143,163,200,.18);margin:16px 0;padding-top:14px;color:#dbe4f3;font-size:14px;line-height:1.9;word-break:break-word">
+        ${esc(m.email)}<br>${esc(m.phone)}
+      </div>
+      <button onclick="document.getElementById('mc-${m.id}').classList.toggle('hidden')">View</button>
+      <div id="mc-${m.id}" class="hidden" style="text-align:left;margin-top:16px;color:#dbe4f3;font-size:14px;line-height:1.9">
+        <strong>Gender:</strong> ${esc(m.gender)}<br>
+        <strong>Department:</strong> ${esc(m.department_code)}<br>
+        ${extra}
+        <button onclick="messageMember('${m.id}','${esc(m.full_name)}')">Message</button>
+      </div>
+    </div>`;
+  }).join("") : `<p class="message">No members match.</p>`;
+}
+function messageMember(id, name){
+  alert("Private chat with " + name + " is our next build. The button is ready for it.");
+}
