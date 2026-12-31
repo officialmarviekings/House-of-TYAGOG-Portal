@@ -171,9 +171,9 @@ document.getElementById('login-form').addEventListener('submit', async function(
   button.disabled = true;
   button.textContent = 'Signing in...';
   message.textContent = '';
-  const { data: member } = await supabaseClient.from('members')
-    .select('email').eq('member_code', code).single();
-  if (!member){
+    const { data: email } = await supabaseClient
+    .rpc('get_email_by_member_code', { code: code });
+  if (!email){
     message.textContent = 'Member code not found.';
     message.className = 'message error';
     button.disabled = false;
@@ -181,7 +181,7 @@ document.getElementById('login-form').addEventListener('submit', async function(
     return;
   }
   const { data, error } = await supabaseClient.auth
-    .signInWithPassword({ email: member.email, password: password });
+    .signInWithPassword({ email: email, password: password });
   if (error || !data.user){
     message.textContent = 'Incorrect password.';
     message.className = 'message error';
