@@ -2468,3 +2468,44 @@ setInterval(function(){
   });
   if (oldCard) oldCard.style.display = "none";
 }, 500);
+// ===== Instant Cleanup Watcher =====
+(function(){
+  const blueIcon = "<svg width='20' height='20' viewBox='0 0 24 24' fill='#38bdf8' style='vertical-align:-3px;margin-right:6px'><path d='M12 2l2.4 6.2L21 9l-5 4.4L17.5 20 12 16.7 6.5 20 8 13.4 3 9l6.6-.8z'/></svg>";
+
+  function clean(){
+    // Kill handle instantly, every time it tries to appear
+    document.querySelectorAll("#sidebar-handle").forEach(function(h){ h.remove(); });
+
+    // Replace ANY emoji in stats headings with blue icon
+    document.querySelectorAll("#tyagog-stats summary, #tyagog-stats div").forEach(function(el){
+      if (el.children.length > 0) return;
+      const t = el.textContent.trim();
+      if (/^(💰|📊|📅|🙏|🙏🏽|🙏🏿)/.test(t) || t.includes("SPIRITUAL")){
+        if (el.dataset.iconDone) return;
+        el.dataset.iconDone = "1";
+        el.innerHTML = blueIcon + t.replace(/^[^\w]+/, "").trim();
+      }
+    });
+
+    // Stop words breaking like "Programm es"
+    document.querySelectorAll("#tyagog-stats *").forEach(function(el){
+      el.style.overflowWrap = "normal";
+      el.style.wordBreak = "normal";
+      el.style.hyphens = "none";
+    });
+
+    // Hide old card instantly
+    document.querySelectorAll("div, section").forEach(function(el){
+      if (el.id === "tyagog-stats" || el.closest("#tyagog-stats")) return;
+      const t = el.textContent || "";
+      if (t.includes("Active Members") && t.includes("Collected") &&
+          t.includes("This Month") && !t.includes("FINANCIALS") &&
+          !t.includes("WELCOME") && el.children.length <= 6){
+        el.style.display = "none";
+      }
+    });
+  }
+
+  new MutationObserver(clean).observe(document.body, {childList:true, subtree:true});
+  clean();
+})();
