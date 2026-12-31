@@ -887,7 +887,7 @@ async function renderFinancials(){
       '<strong style="color:#fff">' + esc(d.title) + '</strong> - ' + money(d.amount) +
       '<div style="font-size:13px;color:' + color + '">' +
       esc(d.status.toUpperCase()) + ' | ' + fmtDate(d.created_at) +
-      (d.note ? ' | ' + esc(d.note) : '') + '</div></div>';
+      (d.note ? ' | ' + esc(d.note) : '') + (d.status==='unpaid' ? '<div style="margin-top:10px"><button onclick="payDebt(\'' + d.id + '\',' + Number(d.amount) + ')" style="background:#1DB954;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-weight:800;cursor:pointer">Pay online</button></div>' : '') + '</div></div>';
   }).join('');
 
   if (canManageMoney()){
