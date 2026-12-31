@@ -1617,7 +1617,23 @@ async function loadRings(){
   const sub = totalSessions
     ? attended + ' of ' + totalSessions + ' meetings'
     : 'Meetings begin 10 January 2027';
+     const { data: subs } = await supabaseClient
+    .from('assignment_submissions')
+    .select('score, assignments(total_score)')
+    .eq('member_id', currentMember.id)
+    .not('score', 'is', null);
+  let bestPercent = 0;
+  let bestSub = 'No scores yet';
+  (subs || []).forEach(s => {
+    const total = s.assignments && s.assignments.total_score;
+    if (!total) return;
+    const p = Math.round((s.score / total) * 100);
+    if (p >= bestPercent) {
+      bestPercent = p;
+      bestSub = s.score + ' of ' + total;
+    }
+  });
   box.innerHTML =
     ringCard(percent, 'My Attendance', sub) +
-    ringCard(0, 'Best Classroom Score', 'No scores yet');
+        ringCard(bestPercent, 'Best Classroom Score', bestSub);
 }
