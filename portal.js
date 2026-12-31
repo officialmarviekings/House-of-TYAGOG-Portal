@@ -1213,3 +1213,36 @@ async function decideClaim(id, decision){
   alert(decision === "approved" ? "Approved. Debt updated." : "Rejected.");
   renderFinancials();
 }
+// ===== TYAGOG Theme: Navy and Gold =====
+(function(){
+  const style = document.createElement("style");
+  style.textContent = `
+    body{background:#050d1f !important;color:#e8ecf5 !important;
+      font-family:Georgia,'Times New Roman',serif !important;}
+    .panel{background:linear-gradient(160deg,#0a1830,#071224) !important;
+      border:1px solid rgba(235,213,138,.25) !important;
+      border-radius:20px !important;padding:22px !important;
+      box-shadow:0 12px 32px rgba(0,0,0,.45) !important;margin-bottom:18px !important;}
+    h1,h2,h3{color:#EBD58A !important;letter-spacing:.4px !important;}
+    button{background:linear-gradient(180deg,#f0dc9a,#d9bc5f) !important;
+      color:#0a1830 !important;font-weight:700 !important;border:none !important;
+      border-radius:12px !important;padding:13px 20px !important;
+      margin:10px 6px 10px 0 !important;cursor:pointer !important;
+      font-family:inherit !important;}
+    button.save{background:linear-gradient(180deg,#b7e332,#8fbf1f) !important;}
+    button.reject{background:linear-gradient(180deg,#ff9aa2,#e56b76) !important;color:#fff !important;}
+    input,select,textarea{background:#0d1e3a !important;color:#fff !important;
+      border:1px solid rgba(235,213,138,.35) !important;border-radius:12px !important;
+      padding:13px !important;width:100% !important;box-sizing:border-box !important;
+      margin:6px 0 14px !important;font-family:inherit !important;}
+    label{color:#EBD58A !important;font-size:13px !important;
+      letter-spacing:1px !important;text-transform:uppercase !important;}
+    .member-pic{border-radius:50% !important;border:2px solid #EBD58A !important;
+      object-fit:cover !important;}
+    .member-initial{border-radius:50% !important;background:#0d1e3a !important;
+      border:2px solid #EBD58A !important;color:#EBD58A !important;
+      display:flex;align-items:center;justify-content:center;font-weight:700;}
+    a{color:#EBD58A !important;}
+  `;
+  document.head.appendChild(style);
+})();
