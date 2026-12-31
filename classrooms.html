@@ -231,6 +231,10 @@ function showSections(name){
 }
 
 function openSection(classroom, section){
+  if (section === 'Tutorials'){
+    location.href = 'tutorials.html?classroom=' + encodeURIComponent(classroom);
+    return;
+  }
   document.getElementById('content').innerHTML =
     '<button class="btn btn-back" onclick="showSections(\'' + classroom + '\')">' +
     'Back to ' + esc(classroom) + '</button>' +
