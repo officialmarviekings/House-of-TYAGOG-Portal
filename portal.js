@@ -2643,3 +2643,29 @@ setTimeout(function(){
     " | around welcome: " + (i >= 0 ? text.slice(i, i + 120) : "NOT FOUND");
   document.body.appendChild(box);
 }, 3000);
+// ===== Diagnostic 3 =====
+setTimeout(function(){
+  let target = null;
+  document.querySelectorAll("*").forEach(function(el){
+    if (el.children.length === 0 &&
+        el.textContent.includes("Welcome, Ndubisi")) target = el;
+  });
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;" +
+    "background:#fff;color:#000;padding:14px;border-radius:12px;font-size:12px;line-height:1.6;word-break:break-word";
+  if (!target){ box.textContent = "Welcome element not found"; }
+  else {
+    let lines = [], node = target, level = 0;
+    while (node && node !== document.body && level < 6){
+      const cs = getComputedStyle(node);
+      const r = node.getBoundingClientRect();
+      lines.push(level + ": " + node.tagName + "." + (node.className || "-") +
+        " display=" + cs.display + " vis=" + cs.visibility +
+        " opacity=" + cs.opacity + " h=" + Math.round(r.height) +
+        " top=" + Math.round(r.top));
+      node = node.parentElement; level++;
+    }
+    box.textContent = lines.join(" || ");
+  }
+  document.body.appendChild(box);
+}, 3000);
