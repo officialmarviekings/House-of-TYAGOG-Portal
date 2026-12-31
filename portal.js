@@ -1559,3 +1559,45 @@ buildMenu = function(){
   prevBuildMenuShell();
   buildShell();
 };
+// ===== Asovex Clean Design =====
+(function(){
+  const css = document.createElement("style");
+  css.textContent = `
+  body{background:#040b1a}
+  #dashboard{padding:24px 18px 60px 196px;max-width:860px}
+  #sidebar{width:178px;background:#050e20;border-right:1px solid rgba(143,163,200,.16);
+    align-items:stretch;padding:22px 14px;gap:4px}
+  #sidebar-logo{display:flex;align-items:center;gap:10px;padding:4px 8px 22px;
+    font-family:'Cinzel',serif;font-size:17px;color:#fff}
+  #sidebar-logo b{width:34px;height:34px;border-radius:50%;background:rgba(212,175,55,.15);
+    border:1px solid rgba(212,175,55,.5);color:#EBD58A;display:flex;align-items:center;
+    justify-content:center;font-size:16px}
+  .nav-item{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 12px;
+    border-radius:10px;color:#aebdd8}
+  .nav-item span{display:inline;font-size:18px;margin:0}
+  .nav-item small{font-size:14px;font-weight:600}
+  .nav-item.active{background:#0d2145;color:#fff}
+  .card,.panel,#dash-stats3,.menu-card{background:#071426;border:1px solid rgba(143,163,200,.18);
+    border-radius:18px;box-shadow:none}
+  .stat-card{background:#071426;border:1px solid rgba(143,163,200,.18)}
+  .ring-inner{background:#071426}
+  h1,.tagline,.eyebrow{display:none}
+  #login-card{max-width:520px;margin:40px auto}
+  @media (max-width:560px){
+    #sidebar{width:150px;padding:18px 10px}
+    #dashboard{padding-left:166px}
+    .nav-item small{font-size:12.5px}
+    #sidebar-logo{font-size:14px}
+  }
+  `;
+  document.head.appendChild(css);
+  const logoTimer = setInterval(function(){
+    const bar = document.getElementById("sidebar");
+    if (!bar || document.getElementById("sidebar-logo")) return;
+    const logo = document.createElement("div");
+    logo.id = "sidebar-logo";
+    logo.innerHTML = "<b>T</b> TYAGOG";
+    bar.prepend(logo);
+    clearInterval(logoTimer);
+  }, 500);
+})();
