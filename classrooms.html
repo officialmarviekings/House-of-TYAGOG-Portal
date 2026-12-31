@@ -252,6 +252,10 @@ function openSection(classroom, section){
     location.href = 'quiz.html?classroom=' + encodeURIComponent(classroom);
     return;
     }
+    if (section === 'Deans Office'){
+    location.href = 'deans-office.html?classroom=' + encodeURIComponent(classroom);
+    return;
+    }
   document.getElementById('content').innerHTML =
     '<button class="btn btn-back" onclick="showSections(\'' + classroom + '\')">' +
     'Back to ' + esc(classroom) + '</button>' +
