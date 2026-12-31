@@ -2414,3 +2414,57 @@ setInterval(function(){
     document.body.style.paddingRight = "14px";
   }
 }, 500);
+// ===== Final Cleanup: No Handle, No Old Card =====
+setInterval(function(){
+  // 1. Remove the collapse handle, sidebar always visible
+  const handle = document.getElementById("sidebar-handle");
+  if (handle) handle.remove();
+
+  let sidebar = null;
+  document.querySelectorAll("div, aside, nav").forEach(function(el){
+    const t = el.textContent || "";
+    if (t.includes("TYAGOG") && t.includes("Dashboard") &&
+        t.includes("Gallery") && t.includes("Profile") && !t.includes("WELCOME")){
+      if (!sidebar || t.length < sidebar.textContent.length) sidebar = el;
+    }
+  });
+  if (sidebar){
+    sidebar.style.display = "";
+    const layout = sidebar.parentElement;
+    if (layout && layout.dataset.savedCols){
+      layout.style.gridTemplateColumns =
+        layout.dataset.savedCols === "none" ? "" : layout.dataset.savedCols;
+      delete layout.dataset.savedCols;
+    }
+  }
+
+  // 2. Undo the stretching from the balance fix
+  const stats = document.getElementById("tyagog-stats");
+  if (stats){
+    let node = stats;
+    while (node && node !== document.body){
+      node.style.width = "";
+      node.style.maxWidth = "";
+      node.style.marginLeft = "";
+      node.style.marginRight = "";
+      node.style.flex = "";
+      node.style.gridColumn = "";
+      node = node.parentElement;
+    }
+  }
+  document.body.style.paddingLeft = "";
+  document.body.style.paddingRight = "";
+
+  // 3. Hide the old ₦200 card for good
+  let oldCard = null;
+  document.querySelectorAll("div, section").forEach(function(el){
+    if (el.id === "tyagog-stats" || el.closest("#tyagog-stats")) return;
+    const t = el.textContent || "";
+    if (t.includes("Active Members") && t.includes("Collected") &&
+        t.includes("This Month") && !t.includes("FINANCIALS") &&
+        !t.includes("WELCOME")){
+      if (!oldCard || t.length < oldCard.textContent.length) oldCard = el;
+    }
+  });
+  if (oldCard) oldCard.style.display = "none";
+}, 500);
