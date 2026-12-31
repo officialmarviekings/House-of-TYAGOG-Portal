@@ -2509,3 +2509,32 @@ setInterval(function(){
   new MutationObserver(clean).observe(document.body, {childList:true, subtree:true});
   clean();
 })();
+// ===== Rescue: Force Dashboard Content Visible =====
+setInterval(function(){
+  // Find the Welcome heading
+  let welcome = null;
+  document.querySelectorAll("h1, h2, h3, div, p").forEach(function(el){
+    if (el.children.length === 0 &&
+        el.textContent.trim().toUpperCase().startsWith("WELCOME")){
+      welcome = el;
+    }
+  });
+  if (!welcome) return;
+
+  // Force Welcome and every container holding it to show
+  let node = welcome;
+  while (node && node !== document.body){
+    node.style.setProperty("display", "block", "important");
+    node.style.setProperty("visibility", "visible", "important");
+    node.style.setProperty("opacity", "1", "important");
+    node = node.parentElement;
+  }
+
+  // Same for our stats block
+  const stats = document.getElementById("tyagog-stats");
+  if (stats){
+    stats.style.setProperty("display", "block", "important");
+    stats.style.setProperty("visibility", "visible", "important");
+    stats.style.setProperty("opacity", "1", "important");
+  }
+}, 150);
