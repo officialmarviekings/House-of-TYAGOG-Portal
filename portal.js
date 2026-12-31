@@ -1979,36 +1979,6 @@ setInterval(function(){
     }
   });
 }, 500);
-// ===== Analytics Box Overflow Fix =====
-setInterval(function(){
-  document.querySelectorAll("div").forEach(function(el){
-    if (!el.textContent.includes("Collected") ||
-        !el.textContent.includes("This Month")) return;
-    if (el.children.length > 3) return;
-
-    const card = el;
-    const row = card.parentElement;
-    if (!row || row.dataset.fixed) return;
-    row.dataset.fixed = "1";
-
-    row.style.display = "grid";
-    row.style.gridTemplateColumns = "minmax(0,1fr) minmax(0,1fr)";
-    row.style.gap = "10px";
-    row.style.width = "100%";
-
-    Array.from(row.children).forEach(function(box){
-      box.style.minWidth = "0";
-      box.style.width = "auto";
-      box.style.padding = "14px 10px";
-      box.style.overflow = "hidden";
-      box.querySelectorAll("*").forEach(function(child){
-        child.style.overflowWrap = "break-word";
-      });
-      const big = box.querySelector("h1,h2,h3,strong,div,span");
-      if (big) big.style.fontSize = "clamp(20px,6vw,30px)";
-    });
-  });
-}, 600);
 // ===== Members Page (Card Grid) =====
 const DEPT_COLORS = {SIN:"#e879a6",DRA:"#f59e0b",KEY:"#38bdf8",DRM:"#a78bfa",CON:"#34d399"};
 let membersPageData = [];
