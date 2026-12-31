@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tasks | House of TYAGOG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--deep:#080D18;--royal:#111D32;--mid:#172943;--gold:#D4AF37;--light-gold:#EBD58A;--text:#dbe4f3;--red:#ff9aa2;--green:#b7e332}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Manrope',sans-serif;background:var(--deep);color:#fff;padding:32px 20px 60px}
+.wrap{max-width:820px;margin:auto}
+.eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+h1{font-family:'Cinzel',serif;font-size:clamp(24px,7vw,38px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
+.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:30px}
+h2{font-family:'Cinzel',serif;font-size:20px;text-transform:uppercase}
+.card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:24px;margin-bottom:18px;color:var(--text);line-height:1.7}
+.card h2{color:#fff;margin-bottom:8px}
+.meta{font-size:13px;color:#8fa3c8}
+.failed{font-size:26px;font-weight:800;color:var(--red);text-transform:uppercase;margin-top:12px}
+.done{font-size:20px;font-weight:800;color:var(--green);margin-top:12px}
+label{display:block;font-size:13px;font-weight:700;margin:16px 0 8px}
+textarea,input{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
+.btn{width:100%;margin-top:16px;padding:15px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-family:inherit;cursor:pointer}
+.btn-red{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn-green{background:var(--green)}
+.btn-back{width:auto;padding:12px 22px;margin:0 0 20px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px}
+.three .btn{margin-top:0;padding:14px 6px;font-size:12px}
+.three .selected{outline:3px solid #fff}
+.message{margin-top:14px;text-align:center;min-height:22px}
+.error{color:var(--red)}
+.person{border-top:1px solid rgba(255,255,255,.14);padding:12px 0}
+@media (max-width:560px){.three{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">House of TYAGOG</p>
+<h1 id="page-title">Tasks</h1>
+<p class="tagline">There is room to grow.</p>
+<div id="content"><div class="card">Loading...</div></div>
+</div>
+<script>
+const supabaseClient = window.supabase.createClient(
+  'https://axxoadsuldobribnjupc.supabase.co',
+  'sb_publishable_136EWWSFpTgeMz2aBaxgNw_FqW4CKzW'
+);
+const classroom = new URLSearchParams(location.search).get('classroom') || '';
+let currentMember = null;
+let tasks = [];
+let myResponses = {};
+let canPost = false;
+
+function esc(v){
+  return String(v == null ? '' : v)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;');
+}
+function isMD(){
+  return currentMember &&
+    (currentMember.role === 'md' || (currentMember.positions || []).includes('MD'));
+}
+function backButton(){
+  return '<button class="btn btn-back" ' +
+    'onclick="location.href=\'classrooms.html\'">Back to Classrooms</button>';
+}
+function isPast(deadline){
+  return deadline && new Date(deadline) < new Date();
+}
+function deadlineText(deadline){
+  return deadline
+    ? 'Deadline: ' + new Date(deadline).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})
+    : 'No deadline';
+}
+function statusLabel(status){
+  if (status === 'done') return 'Done';
+  if (status === 'not_done') return 'Not done';
+  if (status === 'not_understood') return 'Not understood';
+  return status;
+}
+
+async function init(){
+  const box = document.getElementById('content');
+  document.getElementById('page-title').textContent =
+    classroom ? classroom + ' Tasks' : 'Tasks';
+  if (!classroom){
+    box.innerHTML = backButton() + '<div class="card">No classroom selected.</div>';
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  if (!data.session){
+    box.innerHTML = '<div class="card"><h2>Sign in first</h2>' +
+      '<button class="btn" onclick="location.href=\'index.html\'">Go to Portal</button></div>';
+    return;
+  }
+  const { data: member } = await supabaseClient.from('members').select('*')
+    .eq('auth_user_id', data.session.user.id).single();
+  if (!member){
+    box.innerHTML = '<div class="card">Your account is not approved yet.</div>';
+    return;
+  }
+  currentMember = member;
+  if (!isMD()){
+    const { data: app } = await supabaseClient
+      .from('classroom_applications').select('status')
+      .eq('member_id', member.id).eq('classroom', classroom).maybeSingle();
+    if (!app || app.status !== 'approved'){
+      box.innerHTML = backButton() + '<div class="card"><h2>Not yet</h2>' +
+        '<p>You need approval for ' + esc(classroom) + ' first.</p></div>';
+      return;
+    }
+  }
+  if (isMD()) canPost = true;
+  else {
+    const { data: poster } = await supabaseClient.from('classroom_posters')
+      .select('id').eq('classroom', classroom)
+      .eq('member_id', member.id).maybeSingle();
+    canPost = !!poster;
+  }
+  loadTasks();
+}
+
+async function loadTasks(){
+  const box = document.getElementById('content');
+  box.innerHTML = backButton() + '<div class="card">Loading tasks...</div>';
+  const { data, error } = await supabaseClient.from('tasks')
+    .select('*').eq('classroom', classroom)
+    .order('created_at', {ascending:false});
+  if (error){
+    box.innerHTML = backButton() + '<div class="card">Could not load tasks.</div>';
+    return;
+  }
+  tasks = data || [];
+  myResponses = {};
+  if (tasks.length){
+    const { data: responses } = await supabaseClient
+      .from('task_responses').select('*')
+      .eq('member_id', currentMember.id)
+      .in('task_id', tasks.map(function(t){ return t.id; }));
+    (responses || []).forEach(function(r){ myResponses[r.task_id] = r; });
+  }
+  renderList();
+}
+
+function renderList(){
+  let html = backButton();
+  if (canPost){
+    html += '<button class="btn" style="margin:0 0 20px" ' +
+      'onclick="showCreateForm()">Post Task</button>';
+  }
+  if (!tasks.length){
+    html += '<div class="card">No tasks yet for ' + esc(classroom) + '.</div>';
+  }
+  html += tasks.map(function(t){
+    const response = myResponses[t.id];
+    const closed = isPast(t.deadline);
+    let out = '<div class="card"><h2>' + esc(t.title) + '</h2>' +
+      '<p class="meta">' + deadlineText(t.deadline) +
+      '<br>By ' + esc(t.created_by_name) + '</p>' +
+      (t.instructions ? '<p style="white-space:pre-wrap;margin-top:12px">' +
+        esc(t.instructions) + '</p>' : '');
+    if (closed){
+      if (response && response.status === 'done'){
+        out += '<p class="done">Done</p>';
+      } else {
+        out += '<p class="failed">Failed</p>' +
+          (response ? '<p class="meta">Your response was: ' +
+            statusLabel(response.status) + '</p>' : '');
+      }
+    } else {
+      if (response){
+        out += '<p class="' + (response.status === 'done' ? 'done' : '') +
+          '" style="margin-top:12px;font-weight:800">Your response: ' +
+          statusLabel(response.status) + '</p>' +
+          '<p class="meta">You can change it before the deadline.</p>';
+      }
+      out += '<div class="three">' +
+        '<button class="btn btn-green' +
+        (response && response.status === 'done' ? ' selected' : '') +
+        '" onclick="respond(\'' + t.id + '\',\'done\')">Done</button>' +
+        '<button class="btn btn-red' +
+        (response && response.status === 'not_done' ? ' selected' : '') +
+        '" onclick="respond(\'' + t.id + '\',\'not_done\')">Not Done</button>' +
+        '<button class="btn' +
+        (response && response.status === 'not_understood' ? ' selected' : '') +
+        '" onclick="respond(\'' + t.id + '\',\'not_understood\')">' +
+        'Not Understood</button></div>';
+    }
+    if (canPost){
+      out += '<button class="btn btn-red" onclick="showResponses(\'' + t.id +
+        '\')">View Responses</button>';
+    }
+    if (isMD()){
+      out += '<label>Update deadline</label>' +
+        '<input type="datetime-local" id="deadline-' + t.id + '">' +
+        '<button class="btn btn-red" onclick="updateDeadline(\'' + t.id +
+        '\')">Update Deadline</button>';
+    }
+    return out + '</div>';
+  }).join('');
+  document.getElementById('content').innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+async function respond(taskId, status){
+  const task = tasks.find(function(t){ return t.id === taskId; });
+  if (isPast(task.deadline)){ loadTasks(); return; }
+  const { error } = await supabaseClient.from('task_responses').upsert({
+    task_id: taskId, member_id: currentMember.id,
+    member_name: currentMember.full_name, status: status,
+    responded_at: new Date().toISOString()
+  }, {onConflict: 'task_id,member_id'});
+  if (error){ alert('Failed: ' + error.message); return; }
+  loadTasks();
+}
+
+async function updateDeadline(id){
+  const value = document.getElementById('deadline-' + id).value;
+  if (!value){ alert('Choose new deadline first.'); return; }
+  const { error } = await supabaseClient.from('tasks')
+    .update({deadline: new Date(value).toISOString()}).eq('id', id);
+  if (error){ alert('Failed: ' + error.message); return; }
+  loadTasks();
+}
+
+function showCreateForm(){
+  document.getElementById('content').innerHTML =
+    '<button class="btn btn-back" onclick="loadTasks()">Back to Tasks</button>' +
+    '<div class="card"><h2>Post Task</h2><p>' + esc(classroom) + '</p>' +
+    '<label>Title</label><textarea id="t-title" rows="1"></textarea>' +
+    '<label>Instructions</label><textarea id="t-instructions" rows="5"></textarea>' +
+    '<label>Deadline</label><input type="datetime-local" id="t-deadline">' +
+    '<button class="btn" id="t-submit" onclick="createTask()">Publish Task</button>' +
+    '<p class="message" id="t-message"></p></div>';
+  window.scrollTo(0,0);
+}
+
+async function createTask(){
+  const title = document.getElementById('t-title').value.trim();
+  const instructions = document.getElementById('t-instructions').value.trim();
+  const deadlineValue = document.getElementById('t-deadline').value;
+  const msg = document.getElementById('t-message');
+  if (!title || !deadlineValue){
+    msg.textContent = 'Add title and deadline.';
+    msg.className = 'message error';
+    return;
+  }
+  const button = document.getElementById('t-submit');
+  button.disabled = true;
+  button.textContent = 'Publishing...';
+  const { error } = await supabaseClient.from('tasks').insert({
+    classroom: classroom, title: title,
+    instructions: instructions || null,
+    deadline: new Date(deadlineValue).toISOString(),
+    created_by: currentMember.id, created_by_name: currentMember.full_name
+  });
+  if (error){
+    button.disabled = false;
+    button.textContent = 'Publish Task';
+    msg.textContent = 'Failed: ' + error.message;
+    msg.className = 'message error';
+    return;
+  }
+  loadTasks();
+}
+
+async function showResponses(id){
+  const t = tasks.find(function(x){ return x.id === id; });
+  const box = document.getElementById('content');
+  box.innerHTML = '<div class="card">Loading responses...</div>';
+  const { data: responses } = await supabaseClient
+    .from('task_responses').select('*')
+    .eq('task_id', id).order('responded_at');
+  const list = responses || [];
+  function count(status){
+    return list.filter(function(r){ return r.status === status; }).length;
+  }
+  let html = '<button class="btn btn-back" onclick="loadTasks()">' +
+    'Back to Tasks</button>' +
+    '<div class="card"><h2>' + esc(t.title) + '</h2>' +
+    '<p>Done: <strong>' + count('done') + '</strong><br>' +
+    'Not done: <strong>' + count('not_done') + '</strong><br>' +
+    'Not understood: <strong>' + count('not_understood') + '</strong></p></div>';
+  if (!list.length){
+    html += '<div class="card">No responses yet.</div>';
+  } else {
+    html += '<div class="card">' + list.map(function(r){
+      return '<div class="person"><strong>' + esc(r.member_name) +
+        '</strong><br><span class="meta">' + statusLabel(r.status) +
+        ' - ' + new Date(r.responded_at).toLocaleString() + '</span></div>';
+    }).join('') + '</div>';
+  }
+  box.innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+init();
+</script>
+</body>
+</html>
