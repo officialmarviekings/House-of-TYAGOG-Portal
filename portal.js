@@ -2009,3 +2009,86 @@ setInterval(function(){
     });
   });
 }, 600);
+// ===== Members Page (Card Grid) =====
+const DEPT_COLORS = {SIN:"#e879a6",DRA:"#f59e0b",KEY:"#38bdf8",DRM:"#a78bfa",CON:"#34d399"};
+let membersPageData = [];
+
+async function openMembersPage(){
+  let page = document.getElementById("members-page");
+  if (!page){
+    page = document.createElement("div");
+    page.id = "members-page";
+    page.style.cssText = "position:fixed;inset:0;z-index:999;background:#080d18;overflow-y:auto;padding:20px 16px 90px";
+    document.body.appendChild(page);
+  }
+  page.style.display = "block";
+  page.innerHTML = "<p style='text-align:center;color:#dbe4f3;padding:40px'>Loading members...</p>";
+
+  const { data, error } = await supabaseClient.from("members")
+    .select("*").eq("status","active").order("full_name");
+  if (error){ page.innerHTML = "<p style='color:#ff9aa2;text-align:center;padding:40px'>" + esc(error.message) + "</p>"; return; }
+  membersPageData = data;
+  renderMembersPage("");
+}
+
+function renderMembersPage(q){
+  const page = document.getElementById("members-page");
+  const isMD = currentMember && (currentMember.role === "md" ||
+    (currentMember.positions || []).includes("MD"));
+  const list = membersPageData.filter(function(m){
+    return !q || m.full_name.toLowerCase().includes(q) ||
+      (m.department_code || "").toLowerCase().includes(q);
+  });
+
+  page.innerHTML =
+    "<div style='display:flex;justify-content:space-between;align-items:center;max-width:900px;margin:auto'>" +
+      "<h2 style='font-family:Cinzel,serif;font-size:22px'>Members</h2>" +
+      "<button onclick=\"document.getElementById('members-page').style.display='none'\" " +
+      "style='width:auto;margin:0;padding:10px 18px'>Close</button></div>" +
+    "<input placeholder='Search name or department...' oninput='renderMembersPage(this.value.trim().toLowerCase())' " +
+    "style='max-width:900px;display:block;margin:16px auto;padding:14px;border-radius:999px;border:1px solid rgba(212,175,55,.4);background:#172943;color:#fff;width:100%;font-size:15px'>" +
+    "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-width:900px;margin:auto'>" +
+    list.map(function(m){
+      const color = DEPT_COLORS[m.department_code] || "#d4af37";
+      const pic = m.avatar_url
+        ? "<img src='" + m.avatar_url + "' style='width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid " + color + "'>"
+        : "<div style='width:84px;height:84px;border-radius:50%;margin:auto;display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-size:32px;color:" + color + ";border:3px solid " + color + ";background:#111d32'>" + esc(m.full_name.charAt(0)) + "</div>";
+      const role = (m.positions && m.positions.length) ? m.positions.join(", ") : m.classification;
+      const extra = isMD
+        ? "<div style='font-size:12px;color:#8fa3c8;line-height:1.7;margin-top:8px'>" +
+          esc(m.member_code) + "<br>" + esc(m.gender) + " | " + esc(m.address) +
+          "<br>Joined: " + esc(m.date_joined) + "</div>"
+        : "";
+      return "<div style='background:#111d32;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:20px 12px;text-align:center'>" +
+        pic +
+        "<div style='font-weight:800;margin-top:12px;font-size:15px'>" + esc(m.full_name) + "</div>" +
+        "<div style='font-size:12px;color:#dbe4f3;margin-top:2px'>" + esc(role) + "</div>" +
+        "<span style='display:inline-block;margin-top:8px;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:800;background:" + color + "22;color:" + color + "'>" + esc(m.department_code) + "</span>" +
+        "<div style='font-size:12px;color:#8fa3c8;line-height:1.7;margin-top:10px;word-break:break-all'>" +
+          esc(m.email) + "<br>" + esc(m.phone) + "</div>" + extra +
+        (currentMember && m.id !== currentMember.id
+          ? "<button onclick=\"messageMember('" + m.id + "')\" style='margin-top:14px;padding:11px;font-size:12px'>💬 Message</button>"
+          : "<div style='margin-top:14px;font-size:12px;color:#d4af37;font-weight:800'>THIS IS YOU</div>") +
+        "</div>";
+    }).join("") + "</div>";
+}
+
+function messageMember(id){
+  document.getElementById("members-page").style.display = "none";
+  if (typeof openPrivateChat === "function") return openPrivateChat(id);
+  if (typeof startPrivateChat === "function") return startPrivateChat(id);
+  if (typeof openChatWith === "function") return openChatWith(id);
+  window.pendingChatMemberId = id;
+  if (typeof showPanel === "function") showPanel("chat");
+}
+
+// Hijack the Members icon in the sidebar
+document.addEventListener("click", function(e){
+  const el = e.target.closest("button, a, div, li");
+  if (!el) return;
+  const t = el.textContent.replace(/\s+/g, " ").trim();
+  if (/^(👥\s*)?Members$/.test(t) && currentMember){
+    e.preventDefault(); e.stopPropagation();
+    openMembersPage();
+  }
+}, true);
