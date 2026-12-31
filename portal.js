@@ -1967,3 +1967,15 @@ loadChatMessages = async function(){
     node.parentNode.replaceChild(el, node);
   });
 };
+// ===== Hide Blogger Panel Button (Admin only) =====
+setInterval(function(){
+  const text = document.body.innerText || "";
+  const isAdmin = text.includes("Financials") && text.includes("Growth");
+  if (!isAdmin) return;
+
+  document.querySelectorAll("button, a").forEach(function(el){
+    if (el.textContent.toUpperCase().includes("BLOGGER PANEL")){
+      el.style.display = "none";
+    }
+  });
+}, 500);
