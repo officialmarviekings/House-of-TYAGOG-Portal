@@ -835,6 +835,29 @@ function canManageMoney(){
   return currentMember && (isMD() || hasPosition('FA'));
 }
 
+async function payDebt(id, amount) {
+  let email = currentMember && currentMember.email;
+  if (!email) {
+    const { data } = await supabaseClient.auth.getUser();
+    email = data && data.user && data.user.email;
+  }
+  if (!email) { alert('No email found for payment.'); return; }
+  if (typeof PaystackPop === 'undefined') { alert('Paystack did not load. Refresh and try again.'); return; }
+  const handler = PaystackPop.setup({
+    key: 'pk_live_3f4b0730f8d6b41e2daf6fe44d84195cb4c4eff9',
+    email: email,
+    amount: Math.round(Number(amount) * 100),
+    currency: 'NGN',
+    ref: 'TYAGOG-' + Date.now(),
+    callback: async function (res) {
+      await supabaseClient.from('debts').update({ status: 'paid' }).eq('id', id);
+      alert('Payment successful. Reference: ' + res.reference);
+      renderFinancials();
+    },
+    onClose: function () {}
+  });
+  handler.openIframe();
+}
 async function renderFinancials(){
   const body = document.getElementById('panel-body');
   if (!body || !currentMember) return;
