@@ -9,30 +9,29 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--deep:#080D18;--royal:#111D32;--mid:#172943;--gold:#D4AF37;--light-gold:#EBD58A}
+:root{--deep:#050d1f;--royal:#0a1830;--mid:#0d2145;--gold:#D4AF37;--light-gold:#EBD58A;--muted:#8fa3c8}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Manrope',sans-serif;background:var(--deep);color:#fff;padding:32px 20px 60px}
+body{font-family:'Manrope',sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#10254d,var(--deep));color:#fff;padding:32px 18px 60px;min-height:100vh}
 .wrap{max-width:680px;margin:auto}
 .eyebrow{color:var(--gold);letter-spacing:.32em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
 h1{font-family:'Cinzel',serif;font-size:clamp(28px,8vw,42px);text-align:center;margin:14px 0 8px;text-transform:uppercase}
-.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:36px}
-.card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:32px 26px;margin-bottom:20px}
-label{display:block;font-size:13px;font-weight:700;margin:20px 0 8px}
-input,select,textarea{width:100%;padding:15px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--mid);color:#fff;font-size:16px;font-family:inherit}
-button{width:100%;margin-top:28px;padding:16px;border:0;border-radius:999px;background:var(--gold);color:var(--deep);font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit}
+.tagline{font-family:'Marcellus',serif;font-size:19px;color:var(--light-gold);text-align:center;margin-bottom:32px}
+.card{background:linear-gradient(160deg,var(--mid),var(--royal));border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:28px 24px;margin-bottom:18px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--light-gold);margin:20px 0 8px}
+input,select,textarea{width:100%;padding:15px;border-radius:12px;border:1px solid rgba(235,213,138,.3);background:#081630;color:#fff;font-size:16px;font-family:inherit}
+button{width:100%;margin-top:22px;padding:16px;border:0;border-radius:14px;background:linear-gradient(180deg,#f0dc9a,var(--gold));color:var(--deep);font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-family:inherit}
 button:disabled{opacity:.6;cursor:wait}
-.message{margin-top:20px;font-size:15px;line-height:1.6;text-align:center;min-height:24px}
+.message{margin-top:18px;font-size:15px;line-height:1.6;text-align:center;min-height:24px}
 .error{color:#ff9aa2}.success{color:#b7e332}
 .link{display:block;text-align:center;margin-top:24px;color:var(--light-gold);font-weight:700;text-decoration:none}
 .hidden{display:none}
-.app{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px;margin-top:18px;background:var(--mid)}
+.app{border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px;margin-top:16px;background:rgba(8,22,48,.7)}
 .app h3{font-family:'Marcellus',serif;font-size:22px;color:var(--light-gold);margin-bottom:10px}
 .app p{font-size:14px;line-height:1.8;color:#dbe4f3;word-break:break-word}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.approve{background:#b7e332}
-.reject{background:transparent;border:1px solid #ff9aa2;color:#ff9aa2}
-.save{background:#b7e332;margin-top:20px}
-h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
+.approve,.save{background:linear-gradient(180deg,#c6ef6b,#8fbf1f);color:#10200a}
+.reject{background:linear-gradient(180deg,#e53935,#b71c1c);color:#fff}
+h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase;color:#fff}
 #avatar{width:130px;height:130px;border-radius:50%;object-fit:cover;margin:20px auto;display:block;border:3px solid var(--gold)}
 #avatar.hidden{display:none}
 .member-head{display:flex;gap:16px;align-items:center;cursor:pointer}
@@ -43,16 +42,24 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
 .birthday{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}
 .birthday strong{color:var(--light-gold)}
 .birthday span{color:#dbe4f3;text-align:right}
-.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
-.menu-card{background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:20px 14px;text-align:center;cursor:pointer;color:#fff;font-weight:700;font-size:15px}
-.menu-card:active{background:var(--mid)}
-.menu-card span{display:block;font-size:26px;margin-bottom:8px}
-.panel{display:none;background:var(--royal);border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:26px;margin-bottom:20px;color:#dbe4f3;line-height:1.7}
-.panel h2{color:#fff;margin-bottom:14px}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+.menu-card{background:linear-gradient(160deg,var(--mid),var(--royal));border:1px solid rgba(212,175,55,.3);border-radius:18px;padding:22px 12px;text-align:center;cursor:pointer;color:#fff;font-weight:700;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.menu-card:active{border-color:var(--light-gold);transform:scale(.98)}
+.menu-card span{display:block;font-size:28px;margin-bottom:8px}
+.panel{display:none;background:linear-gradient(160deg,var(--mid),var(--royal));border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:26px;margin-bottom:18px;color:#dbe4f3;line-height:1.7;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.panel h2{color:var(--light-gold);margin-bottom:14px}
 .checks{font-size:14px;line-height:2}
-.checks label{display:inline-block;margin:0 14px 0 0;font-weight:400}
+.checks label{display:inline-block;margin:0 14px 0 0;font-weight:400;text-transform:none;letter-spacing:0;color:#dbe4f3}
 .checks input{width:auto;margin-right:5px}
 .pending{color:#EBD58A;font-weight:700;margin-top:6px}
+#dash-stats3:empty{display:none}
+#dash-stats3{background:linear-gradient(160deg,var(--mid),var(--royal));border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:24px;margin-bottom:18px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.stat-card{background:rgba(8,22,48,.75);border:1px solid rgba(235,213,138,.22);border-radius:16px;padding:18px}
+.stat-num{font-size:36px;font-weight:800;color:#fff;line-height:1}
+.stat-label{color:var(--muted);font-size:13px;margin-top:7px;line-height:1.4}
+.ring{width:112px;height:112px;border-radius:50%;margin:auto;display:flex;align-items:center;justify-content:center}
+.ring-inner{width:88px;height:88px;border-radius:50%;background:var(--royal);display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:800;color:var(--light-gold)}
 </style>
 </head>
 <body>
@@ -77,6 +84,7 @@ h2{font-family:'Cinzel',serif;font-size:22px;text-transform:uppercase}
 <p class="message" id="member-info" style="text-align:left"></p>
 <button id="logout-button" type="button">Sign Out</button>
 </div>
+<div id="dash-stats3"></div>
 <div class="menu-grid" id="menu-grid"></div>
 <div id="panels"></div>
 <div id="my-warnings"></div>
@@ -182,7 +190,7 @@ function checkedValues(cssClass){
   return Array.from(document.querySelectorAll("." + cssClass + ":checked"))
     .map(function(c){ return c.value; });
 }
-  function buildMenu(){
+function buildMenu(){
   document.getElementById("menu-grid").innerHTML = CARDS.map(function(c){
     return `<div class="menu-card" onclick="showPanel('${c[0]}')"><span>${c[1]}</span>${c[2]}</div>`;
   }).join("");
@@ -225,7 +233,7 @@ async function showDashboard(member){
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("welcome").textContent = "Welcome, " + member.full_name;
   document.getElementById("member-info").textContent =
-    member.member_code + " | " + member.role.toUpperCase() + " | " + member.department_code +
+    member.member_code + " | " + (member.role || "member").toUpperCase() + " | " + (member.department_code || "-") +
     ((member.positions || []).length ? " | " + member.positions.join(", ") : "");
   if (member.avatar_url){
     const img = document.getElementById("avatar");
@@ -233,6 +241,7 @@ async function showDashboard(member){
     img.classList.remove("hidden");
   }
   buildMenu();
+  if (typeof buildStats3 === "function") buildStats3();
   renderMyDetails();
   loadMyWarnings();
   if (isLeader()){
@@ -266,11 +275,11 @@ async function loadMyWarnings(){
     .order("created_at", {ascending:false});
   if (!data || !data.length) return;
   document.getElementById("my-warnings").innerHTML =
-    `<div class="card" style="border-color:#ff9aa2"><h2 style="color:#ff9aa2">My Warnings (${data.length})</h2>` +
+    `<div class="card" style="border-color:#e53935"><h2 style="color:#ff9aa2">My Warnings (${data.length})</h2>` +
     data.map(function(w){
       const date = new Date(w.created_at).toLocaleDateString("en-GB",
         {day:"numeric", month:"long", year:"numeric"});
-      return `<div class="app" style="border-color:#ff9aa2"><p><strong style="color:#ff9aa2">${esc(w.status.toUpperCase())}</strong><br><strong>Date:</strong> ${date}<br><strong>Offence:</strong> ${esc(w.offence)}<br><strong>Punishment:</strong> ${esc(w.punishment)}<br><strong>Issued by:</strong> ${esc(w.issued_by)}</p></div>`;
+      return `<div class="app" style="border-color:#e53935"><p><strong style="color:#ff9aa2">${esc(w.status.toUpperCase())}</strong><br><strong>Date:</strong> ${date}<br><strong>Offence:</strong> ${esc(w.offence)}<br><strong>Punishment:</strong> ${esc(w.punishment)}<br><strong>Issued by:</strong> ${esc(w.issued_by)}</p></div>`;
     }).join("") + `</div>`;
 }
 function canEditCategory(category){
@@ -382,8 +391,8 @@ async function deleteContent(id, category){
   if (!confirm("Delete this?")) return;
   await supabaseClient.from("content").delete().eq("id", id);
   renderContent(category);
-                                      }
-  function toggleMember(id){
+}
+function toggleMember(id){
   document.getElementById("member-" + id).classList.toggle("hidden");
 }
 async function loadMembers(){
@@ -437,7 +446,7 @@ function renderMembers(){
     return `<div class="app">
     <div class="member-head" onclick="toggleMember('${m.id}')">${pic}
     <div><h3 style="margin-bottom:4px">${esc(m.full_name)}</h3>
-    <p>${esc(m.member_code)}<br>${esc(m.department_code)} | ${esc(m.classification)} | ${esc(m.role.toUpperCase())}${(m.positions || []).length ? "<br>" + esc(m.positions.join(", ")) : ""}</p>
+    <p>${esc(m.member_code)}<br>${esc(m.department_code)} | ${esc(m.classification)} | ${esc((m.role||"member").toUpperCase())}${(m.positions || []).length ? "<br>" + esc(m.positions.join(", ")) : ""}</p>
     <span class="tap-hint">Tap for full details</span></div></div>
     <div id="member-${m.id}" class="member-details hidden"><p>
     <strong>Birthday:</strong> ${esc(birthdayText(m))}<br>
@@ -514,7 +523,7 @@ async function loadWarningList(memberId){
       {day:"numeric", month:"long", year:"numeric"});
     const resolveBtn = w.status === "active"
       ? `<button class="save" onclick="resolveWarning('${w.id}','${memberId}')">Mark Resolved</button>` : "";
-    return `<div class="app" style="border-color:#ff9aa2"><p><strong style="color:#ff9aa2">WARNING - ${esc(w.status.toUpperCase())}</strong><br><strong>Date:</strong> ${date}<br><strong>Offence:</strong> ${esc(w.offence)}<br><strong>Punishment:</strong> ${esc(w.punishment)}<br><strong>Issued by:</strong> ${esc(w.issued_by)}</p>${resolveBtn}</div>`;
+    return `<div class="app" style="border-color:#e53935"><p><strong style="color:#ff9aa2">WARNING - ${esc(w.status.toUpperCase())}</strong><br><strong>Date:</strong> ${date}<br><strong>Offence:</strong> ${esc(w.offence)}<br><strong>Punishment:</strong> ${esc(w.punishment)}<br><strong>Issued by:</strong> ${esc(w.issued_by)}</p>${resolveBtn}</div>`;
   }).join("");
 }
 async function issueWarning(memberId){
@@ -524,7 +533,7 @@ async function issueWarning(memberId){
   if (!confirm("Issue this warning? The member will see it when they log in.")) return;
   const { error } = await supabaseClient.from("warnings").insert({
     member_id: memberId, offence: offence, punishment: punishment,
-    issued_by: currentMember.full_name + " (" + currentMember.role.toUpperCase() + ")"
+    issued_by: currentMember.full_name + " (" + (currentMember.role||"member").toUpperCase() + ")"
   });
   if (error){ alert("Failed: " + error.message); return; }
   document.getElementById("offence-" + memberId).value = "";
@@ -621,6 +630,6 @@ async function rejectApplication(id){
   loadApplications();
 }
 </script>
-<script src="portal.js"></script>
+<script src="portal.js?v=3"></script>
 </body>
-</html>
+</html> 
