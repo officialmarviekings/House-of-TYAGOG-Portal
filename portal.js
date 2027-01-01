@@ -1581,6 +1581,93 @@ window.editChatMessage = async function(id){
   if (!data || !data.length) { alert('Edit blocked: 0 rows updated'); return; }
   loadChatMessages();
 };
+async function loadChatMessages(){
+  const box = document.getElementById('chat-messages');
+  if (!box || !currentMember) return;
+  let query = supabaseClient.from('messages').select('*')
+    .order('created_at', {ascending:true}).limit(200);
+  if (chatWith){
+    query = query.or(
+      'and(sender_id.eq.' + currentMember.id + ',recipient_id.eq.' + chatWith + '),' +
+      'and(sender_id.eq.' + chatWith + ',recipient_id.eq.' + currentMember.id + ')'
+    );
+  } else {
+    query = query.is('recipient_id', null);
+  }
+  const { data } = await query;
+  window._chatMessages = {};
+  (data || []).forEach(function(m){ window._chatMessages[m.id] = m; });
+  window._reactions = {};
+  window._myReactions = {};
+  if (data && data.length){
+    const { data: reacts } = await supabaseClient.from('message_reactions')
+      .select('*').in('message_id', data.map(function(m){ return m.id; }));
+    (reacts || []).forEach(function(r){
+      if (!window._reactions[r.message_id]) window._reactions[r.message_id] = {};
+      window._reactions[r.message_id][r.emoji] = (window._reactions[r.message_id][r.emoji] || 0) + 1;
+      if (r.member_id === currentMember.id) window._myReactions[r.message_id] = r.emoji;
+    });
+  }
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = (data && data.length) ? data.map(function(m){
+    const sender = chatMembers[m.sender_id] || {};
+    const mine = m.sender_id === currentMember.id;
+    const time = new Date(m.created_at).toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit'});
+    let media = '';
+    if (!m.deleted_at && m.media_url && m.media_type === 'image'){
+      media = '<img src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px">';
+    } else if (!m.deleted_at && m.media_url && m.media_type === 'audio'){
+      media = '<audio controls src="' + m.media_url + '" style="width:100%;margin-top:6px"></audio>';
+    } else if (!m.deleted_at && m.media_url && m.media_type === 'video'){
+      media = '<video controls src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px"></video>';
+    }
+    const quoted = m.reply_to_id ? window._chatMessages[m.reply_to_id] : null;
+    const quotedSender = quoted ? (chatMembers[quoted.sender_id] || {}) : {};
+    const quoteHtml = quoted
+      ? '<div style="background:rgba(0,0,0,.25);border-left:4px solid var(--light-gold);border-radius:8px;padding:6px 8px;margin:4px 0;font-size:13px">' +
+        '<b style="color:var(--light-gold)">@' + esc(quotedSender.chat_username || quotedSender.full_name || 'member') + '</b><br>' +
+        esc(quoted.deleted_at ? 'This message was deleted' : (quoted.body || '📎 Media')) + '</div>'
+      : '';
+    const content = m.deleted_at
+      ? '<div style="font-style:italic;color:#8fa3c8">🚫 This message was deleted</div>'
+      : quoteHtml + (m.body ? '<div style="white-space:pre-wrap">' + esc(m.body) + '</div>' : '') + media;
+    const reactionCounts = window._reactions[m.id] || {};
+    const reactionsHtml = (!m.deleted_at && Object.keys(reactionCounts).length)
+      ? '<div style="margin-top:6px;font-size:14px">' + Object.keys(reactionCounts).map(function(e){
+          return '<span style="background:rgba(0,0,0,.3);border-radius:999px;padding:2px 8px;margin-right:4px">' + e + ' ' + reactionCounts[e] + '</span>';
+        }).join('') + '</div>'
+      : '';
+    const actions = !m.deleted_at
+      ? '<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:6px;font-size:12px">' +
+        '<a href="#" onclick="replyToMessage(\'' + m.id + '\');return false;" style="color:#8fa3c8">Reply</a>' +
+        (mine && m.body ? '<a href="#" onclick="editChatMessage(\'' + m.id + '\');return false;" style="color:var(--light-gold)">Edit</a>' : '') +
+        (mine ? '<a href="#" onclick="deleteChatMessage(\'' + m.id + '\');return false;" style="color:#ff8a8a">Delete</a>' : '') +
+        '</div>'
+      : '';
+    return '<div ontouchstart="startPress(\'' + m.id + '\')" ontouchend="endPress()" ontouchmove="endPress()" oncontextmenu="reactToMessage(\'' + m.id + '\');return false;" style="display:flex;gap:8px;margin:10px 0;-webkit-user-select:none;user-select:none;' + (mine ? 'flex-direction:row-reverse' : '') + '">' +
+      (sender.avatar_url
+        ? '<img class="member-pic" style="width:38px;height:38px;min-width:38px" src="' + sender.avatar_url + '">'
+        : '<div class="member-initial" style="width:38px;height:38px;min-width:38px;font-size:16px">' + esc((sender.full_name || '?').charAt(0)) + '</div>') +
+      '<div style="background:' + (mine ? '#2a3f6b' : '#172943') + ';border-radius:14px;padding:10px 13px;max-width:78%">' +
+      '<div style="font-size:12px;color:var(--light-gold);font-weight:700">@' + esc(sender.chat_username || sender.full_name || 'member') + '</div>' +
+      content + reactionsHtml +
+      '<div style="font-size:11px;color:#8fa3c8;text-align:right;margin-top:4px">' + (m.edited_at && !m.deleted_at ? 'Edited · ' : '') + time + '</div>' +
+      actions + '</div></div>';
+  }).join('') : '<p>No messages yet. Say hello.</p>';
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+window.editChatMessage = async function(id){
+  const m = window._chatMessages && window._chatMessages[id];
+  if (!m) return;
+  const body = prompt('Edit message:', m.body || '');
+  if (body === null || !body.trim() || body.trim() === m.body) return;
+  const { data, error } = await supabaseClient.from('messages')
+    .update({ body: body.trim(), edited_at: new Date().toISOString() }).eq('id', id).select('id');
+  if (error) { alert('Edit failed: ' + error.message); return; }
+  if (!data || !data.length) { alert('Edit blocked: 0 rows updated'); return; }
+  loadChatMessages();
+};
 
 window.deleteChatMessage = async function(id){
   if (!confirm('Delete this message for everyone?')) return;
@@ -1616,17 +1703,38 @@ window.cancelReply = function(){
   if (bar) bar.remove();
 };
 
-window.reactToMessage = async function(id){
-  const choices = ['❤️','😂','😮','😢','🙏','🔥','👍🏾'];
+window.startPress = function(id){
+  endPress();
+  window._pressTimer = setTimeout(function(){ reactToMessage(id); }, 500);
+};
+window.endPress = function(){
+  if (window._pressTimer) clearTimeout(window._pressTimer);
+};
+
+window.reactToMessage = function(id){
+  let bar = document.getElementById('chat-react-bar');
+  if (bar) bar.remove();
+  bar = document.createElement('div');
+  bar.id = 'chat-react-bar';
+  const input = document.getElementById('chat-input');
+  input.parentNode.parentNode.insertBefore(bar, input.parentNode);
+  bar.style.cssText = 'background:#172943;border-radius:16px;padding:10px;margin:6px 0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:26px';
+  const choices = ['❤️','😂','😮','😢','🙏','🔥','👍🏾','👏🏾','🎉','💯','😍','🤔','😅','🥹','😭','🙌🏾','💪🏾','👀','✅','⭐','💙','🫡','🤝🏾','✨'];
+  bar.innerHTML = choices.map(function(e){
+    return '<a href="#" onclick="pickReaction(\'' + id + '\',\'' + e + '\');return false;" style="text-decoration:none">' + e + '</a>';
+  }).join('');
+};
+
+window.pickReaction = async function(id, emoji){
+  const bar = document.getElementById('chat-react-bar');
+  if (bar) bar.remove();
   const mine = window._myReactions && window._myReactions[id];
-  const emoji = prompt('Type one: ' + choices.join(' '), mine || '❤️');
-  if (!emoji) return;
-  if (choices.indexOf(emoji.trim()) === -1){ alert('Pick one of: ' + choices.join(' ')); return; }
-  if (emoji.trim() === mine){
-    await supabaseClient.from('message_reactions').delete().eq('message_id', id).eq('member_id', currentMember.id);
+  if (emoji === mine){
+    await supabaseClient.from('message_reactions').delete()
+      .eq('message_id', id).eq('member_id', currentMember.id);
   } else {
     const { error } = await supabaseClient.from('message_reactions').upsert(
-      { message_id: id, member_id: currentMember.id, emoji: emoji.trim() },
+      { message_id: id, member_id: currentMember.id, emoji: emoji },
       { onConflict: 'message_id,member_id' }
     );
     if (error){ alert('Reaction failed: ' + error.message); return; }
@@ -1647,6 +1755,7 @@ async function sendChat(){
   cancelReply();
   loadChatMessages();
 }
+
 async function uploadChatMedia(file, mediaType){
   const msg = document.getElementById('chat-message');
   msg.textContent = 'Sending...';
