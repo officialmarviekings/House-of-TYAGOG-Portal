@@ -1495,6 +1495,7 @@ function openChat(memberId){
 }
 
 async function loadChatMessages(){
+async function loadChatMessages(){
   const box = document.getElementById('chat-messages');
   if (!box || !currentMember) return;
   let query = supabaseClient.from('messages').select('*')
@@ -1508,6 +1509,8 @@ async function loadChatMessages(){
     query = query.is('recipient_id', null);
   }
   const { data } = await query;
+  window._chatMessages = {};
+  (data || []).forEach(function(m){ window._chatMessages[m.id] = m; });
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   box.innerHTML = (data && data.length) ? data.map(function(m){
     const sender = chatMembers[m.sender_id] || {};
@@ -1515,16 +1518,24 @@ async function loadChatMessages(){
     const time = new Date(m.created_at).toLocaleTimeString('en-GB',
       {hour:'numeric', minute:'2-digit'});
     let media = '';
-    if (m.media_url && m.media_type === 'image'){
+    if (!m.deleted_at && m.media_url && m.media_type === 'image'){
       media = '<img src="' + m.media_url +
         '" style="width:100%;border-radius:12px;margin-top:6px">';
-    } else if (m.media_url && m.media_type === 'audio'){
+    } else if (!m.deleted_at && m.media_url && m.media_type === 'audio'){
       media = '<audio controls src="' + m.media_url +
         '" style="width:100%;margin-top:6px"></audio>';
-    } else if (m.media_url && m.media_type === 'video'){
+    } else if (!m.deleted_at && m.media_url && m.media_type === 'video'){
       media = '<video controls src="' + m.media_url +
         '" style="width:100%;border-radius:12px;margin-top:6px"></video>';
     }
+    const content = m.deleted_at
+      ? '<div style="font-style:italic;color:#8fa3c8">🚫 This message was deleted</div>'
+      : (m.body ? '<div style="white-space:pre-wrap">' + esc(m.body) + '</div>' : '') + media;
+    const actions = (mine && !m.deleted_at)
+      ? '<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:6px;font-size:12px">' +
+        (m.body ? '<a href="#" onclick="editChatMessage(\'' + m.id + '\');return false;" style="color:var(--light-gold)">Edit</a>' : '') +
+        '<a href="#" onclick="deleteChatMessage(\'' + m.id + '\');return false;" style="color:#ff8a8a">Delete</a></div>'
+      : '';
     return '<div style="display:flex;gap:8px;margin:10px 0;' +
       (mine ? 'flex-direction:row-reverse' : '') + '">' +
       (sender.avatar_url
@@ -1536,13 +1547,34 @@ async function loadChatMessages(){
       ';border-radius:14px;padding:10px 13px;max-width:78%">' +
       '<div style="font-size:12px;color:var(--light-gold);font-weight:700">@' +
       esc(sender.chat_username || sender.full_name || 'member') + '</div>' +
-      (m.body ? '<div style="white-space:pre-wrap">' + esc(m.body) + '</div>' : '') +
-      media +
+      content +
       '<div style="font-size:11px;color:#8fa3c8;text-align:right;margin-top:4px">' +
-      time + '</div></div></div>';
+      (m.edited_at && !m.deleted_at ? 'Edited · ' : '') + time + '</div>' +
+      actions + '</div></div>';
   }).join('') : '<p>No messages yet. Say hello.</p>';
   if (nearBottom) box.scrollTop = box.scrollHeight;
 }
+
+window.editChatMessage = async function(id){
+  const m = window._chatMessages && window._chatMessages[id];
+  if (!m) return;
+  const body = prompt('Edit message:', m.body || '');
+  if (body === null || !body.trim() || body.trim() === m.body) return;
+  const { error } = await supabaseClient.from('messages')
+    .update({ body: body.trim(), edited_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) { alert('Edit failed: ' + error.message); return; }
+  loadChatMessages();
+};
+
+window.deleteChatMessage = async function(id){
+  if (!confirm('Delete this message for everyone?')) return;
+  const { error } = await supabaseClient.from('messages')
+    .update({ deleted_at: new Date().toISOString(), body: '', media_url: null })
+    .eq('id', id);
+  if (error) { alert('Delete failed: ' + error.message); return; }
+  loadChatMessages();
+};
 
 async function sendChat(){
   const input = document.getElementById('chat-input');
