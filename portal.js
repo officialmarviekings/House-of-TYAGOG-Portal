@@ -1559,19 +1559,23 @@ window.editChatMessage = async function(id){
   if (!m) return;
   const body = prompt('Edit message:', m.body || '');
   if (body === null || !body.trim() || body.trim() === m.body) return;
-  const { error } = await supabaseClient.from('messages')
+  const { data, error } = await supabaseClient.from('messages')
     .update({ body: body.trim(), edited_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
   if (error) { alert('Edit failed: ' + error.message); return; }
+  if (!data || !data.length) { alert('Edit blocked: 0 rows updated'); return; }
   loadChatMessages();
 };
 
 window.deleteChatMessage = async function(id){
   if (!confirm('Delete this message for everyone?')) return;
-  const { error } = await supabaseClient.from('messages')
+  const { data, error } = await supabaseClient.from('messages')
     .update({ deleted_at: new Date().toISOString(), body: '', media_url: null })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
   if (error) { alert('Delete failed: ' + error.message); return; }
+  if (!data || !data.length) { alert('Delete blocked: 0 rows updated'); return; }
   loadChatMessages();
 };
 
