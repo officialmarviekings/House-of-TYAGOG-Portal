@@ -836,28 +836,54 @@ function canManageMoney(){
 }
 
 window.payDebt = async function(id, amount) {
-  alert('Pay button clicked');
-  let email = currentMember && currentMember.email;
-  if (!email) {
-    const { data } = await supabaseClient.auth.getUser();
-    email = data && data.user && data.user.email;
+window.payDebt = async function(id, amount) {
+  try {
+    alert('1: clicked, amount = ' + amount);
+    let email = currentMember && currentMember.email;
+    alert('2: email = ' + email);
+    if (!email) {
+      const { data } = await supabaseClient.auth.getUser();
+      email = data && data.user && data.user.email;
+      alert('3: auth email = ' + email);
+    }
+    if (!email) { alert('No email found for payment.'); return; }
+
+    const kobo = Math.round(Number(amount) * 100);
+    if (!Number.isFinite(kobo) || kobo <= 0) { alert('Invalid amount: ' + amount); return; }
+
+    alert('4: PaystackPop = ' + typeof PaystackPop);
+    if (typeof PaystackPop === 'undefined') {
+      alert('PaystackPop is undefined (script blocked or failed to load).');
+      return;
+    }
+
+    const handler = PaystackPop.setup({
+      key: 'pk_live_3f4b0730f8d6b41e2daf6fe44d84195cb4c4eff9',
+      email: email,
+      amount: kobo,
+      currency: 'NGN',
+      ref: 'TYAGOG-' + Date.now(),
+      callback: function(res) {
+        (async () => {
+          const { error } = await supabaseClient
+            .from('debts')
+            .update({ status: 'paid' })
+            .eq('id', id);
+          if (error) {
+            alert('Paid (' + res.reference + '), DB update failed: ' + error.message);
+            return;
+          }
+          alert('Payment successful. Ref: ' + res.reference);
+          renderFinancials();
+        })();
+      },
+      onClose: function() {}
+    });
+    alert('5: opening Paystack');
+    handler.openIframe();
+  } catch (e) {
+    alert('ERROR: ' + (e && e.message ? e.message : e));
   }
-  if (!email) { alert('No email found for payment.'); return; }
-  if (typeof PaystackPop === 'undefined') { alert('Paystack did not load. Refresh and try again.'); return; }
-  const handler = PaystackPop.setup({
-    key: 'pk_live_3f4b0730f8d6b41e2daf6fe44d84195cb4c4eff9',
-    email: email,
-    amount: Math.round(Number(amount) * 100),
-    currency: 'NGN',
-    ref: 'TYAGOG-' + Date.now(),
-    callback: async function (res) {
-      await supabaseClient.from('debts').update({ status: 'paid' }).eq('id', id);
-      alert('Payment successful. Reference: ' + res.reference);
-      renderFinancials();
-    },
-    onClose: function () {}
-  });
-  handler.openIframe();
 };
 async function renderFinancials(){
   const body = document.getElementById('panel-body');
