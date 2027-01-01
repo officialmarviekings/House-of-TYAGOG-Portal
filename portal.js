@@ -836,6 +836,7 @@ function canManageMoney(){
 }
 
 window.payDebt = async function(id, amount) {
+  alert('Pay button clicked');
   let email = currentMember && currentMember.email;
   if (!email) {
     const { data } = await supabaseClient.auth.getUser();
