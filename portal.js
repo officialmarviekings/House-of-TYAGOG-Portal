@@ -837,22 +837,18 @@ function canManageMoney(){
 
 window.payDebt = async function(id, amount) {
   try {
-    alert('1: clicked, amount = ' + amount);
     let email = currentMember && currentMember.email;
-    alert('2: email = ' + email);
     if (!email) {
       const { data } = await supabaseClient.auth.getUser();
       email = data && data.user && data.user.email;
-      alert('3: auth email = ' + email);
     }
     if (!email) { alert('No email found for payment.'); return; }
 
     const kobo = Math.round(Number(amount) * 100);
     if (!Number.isFinite(kobo) || kobo <= 0) { alert('Invalid amount: ' + amount); return; }
 
-    alert('4: PaystackPop = ' + typeof PaystackPop);
     if (typeof PaystackPop === 'undefined') {
-      alert('PaystackPop is undefined (script blocked or failed to load).');
+      alert('Paystack did not load. Refresh and try again.');
       return;
     }
 
@@ -878,7 +874,6 @@ window.payDebt = async function(id, amount) {
       },
       onClose: function() {}
     });
-    alert('5: opening Paystack');
     handler.openIframe();
   } catch (e) {
     alert('ERROR: ' + (e && e.message ? e.message : e));
