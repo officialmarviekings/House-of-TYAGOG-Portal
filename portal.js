@@ -1577,6 +1577,112 @@ window.deleteChatMessage = async function(id){
   if (error) { alert('Delete failed: ' + error.message); return; }
   if (!data || !data.length) { alert('Delete blocked: 0 rows updated'); return; }
   loadChatMessages();
+async function loadChatMessages(){
+  const box = document.getElementById('chat-messages');
+  if (!box || !currentMember) return;
+  let query = supabaseClient.from('messages').select('*')
+    .order('created_at', {ascending:true}).limit(200);
+  if (chatWith){
+    query = query.or(
+      'and(sender_id.eq.' + currentMember.id + ',recipient_id.eq.' + chatWith + '),' +
+      'and(sender_id.eq.' + chatWith + ',recipient_id.eq.' + currentMember.id + ')'
+    );
+  } else {
+    query = query.is('recipient_id', null);
+  }
+  const { data } = await query;
+  window._chatMessages = {};
+  (data || []).forEach(function(m){ window._chatMessages[m.id] = m; });
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = (data && data.length) ? data.map(function(m){
+    const sender = chatMembers[m.sender_id] || {};
+    const mine = m.sender_id === currentMember.id;
+    const time = new Date(m.created_at).toLocaleTimeString('en-GB',
+      {hour:'numeric', minute:'2-digit'});
+    let media = '';
+    if (!m.deleted_at && m.media_url && m.media_type === 'image'){
+      media = '<img src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px">';
+    } else if (!m.deleted_at && m.media_url && m.media_type === 'audio'){
+      media = '<audio controls src="' + m.media_url + '" style="width:100%;margin-top:6px"></audio>';
+    } else if (!m.deleted_at && m.media_url && m.media_type === 'video'){
+      media = '<video controls src="' + m.media_url + '" style="width:100%;border-radius:12px;margin-top:6px"></video>';
+    }
+    const quoted = m.reply_to_id ? window._chatMessages[m.reply_to_id] : null;
+    const quotedSender = quoted ? (chatMembers[quoted.sender_id] || {}) : {};
+    const quoteHtml = quoted
+      ? '<div style="background:rgba(0,0,0,.25);border-left:4px solid var(--light-gold);border-radius:8px;padding:6px 8px;margin:4px 0;font-size:13px">' +
+        '<b style="color:var(--light-gold)">@' + esc(quotedSender.chat_username || quotedSender.full_name || 'member') + '</b><br>' +
+        esc(quoted.deleted_at ? 'This message was deleted' : (quoted.body || '📎 Media')) + '</div>'
+      : '';
+    const content = m.deleted_at
+      ? '<div style="font-style:italic;color:#8fa3c8">🚫 This message was deleted</div>'
+      : quoteHtml + (m.body ? '<div style="white-space:pre-wrap">' + esc(m.body) + '</div>' : '') + media;
+    const actions = !m.deleted_at
+      ? '<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:6px;font-size:12px">' +
+        '<a href="#" onclick="replyToMessage(\'' + m.id + '\');return false;" style="color:#8fa3c8">Reply</a>' +
+        (mine && m.body ? '<a href="#" onclick="editChatMessage(\'' + m.id + '\');return false;" style="color:var(--light-gold)">Edit</a>' : '') +
+        (mine ? '<a href="#" onclick="deleteChatMessage(\'' + m.id + '\');return false;" style="color:#ff8a8a">Delete</a>' : '') +
+        '</div>'
+      : '';
+    return '<div style="display:flex;gap:8px;margin:10px 0;' + (mine ? 'flex-direction:row-reverse' : '') + '">' +
+      (sender.avatar_url
+        ? '<img class="member-pic" style="width:38px;height:38px;min-width:38px" src="' + sender.avatar_url + '">'
+        : '<div class="member-initial" style="width:38px;height:38px;min-width:38px;font-size:16px">' + esc((sender.full_name || '?').charAt(0)) + '</div>') +
+      '<div style="background:' + (mine ? '#2a3f6b' : '#172943') + ';border-radius:14px;padding:10px 13px;max-width:78%">' +
+      '<div style="font-size:12px;color:var(--light-gold);font-weight:700">@' + esc(sender.chat_username || sender.full_name || 'member') + '</div>' +
+      content +
+      '<div style="font-size:11px;color:#8fa3c8;text-align:right;margin-top:4px">' + (m.edited_at && !m.deleted_at ? 'Edited · ' : '') + time + '</div>' +
+      actions + '</div></div>';
+  }).join('') : '<p>No messages yet. Say hello.</p>';
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+window.editChatMessage = async function(id){
+  const m = window._chatMessages && window._chatMessages[id];
+  if (!m) return;
+  const body = prompt('Edit message:', m.body || '');
+  if (body === null || !body.trim() || body.trim() === m.body) return;
+  const { data, error } = await supabaseClient.from('messages')
+    .update({ body: body.trim(), edited_at: new Date().toISOString() })
+    .eq('id', id).select('id');
+  if (error) { alert('Edit failed: ' + error.message); return; }
+  if (!data || !data.length) { alert('Edit blocked: 0 rows updated'); return; }
+  loadChatMessages();
+};
+
+window.deleteChatMessage = async function(id){
+  if (!confirm('Delete this message for everyone?')) return;
+  const { data, error } = await supabaseClient.from('messages')
+    .update({ deleted_at: new Date().toISOString(), body: '', media_url: null })
+    .eq('id', id).select('id');
+  if (error) { alert('Delete failed: ' + error.message); return; }
+  if (!data || !data.length) { alert('Delete blocked: 0 rows updated'); return; }
+  loadChatMessages();
+};
+
+window.replyToMessage = function(id){
+  const m = window._chatMessages && window._chatMessages[id];
+  if (!m) return;
+  window.replyingTo = m;
+  const sender = chatMembers[m.sender_id] || {};
+  let bar = document.getElementById('chat-reply-bar');
+  if (!bar){
+    bar = document.createElement('div');
+    bar.id = 'chat-reply-bar';
+    const input = document.getElementById('chat-input');
+    input.parentNode.insertBefore(bar, input);
+  }
+  bar.style.cssText = 'background:#172943;border-left:4px solid var(--light-gold);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px;display:flex;justify-content:space-between;gap:10px';
+  bar.innerHTML = '<div><b style="color:var(--light-gold)">@' + esc(sender.chat_username || sender.full_name || 'member') + '</b><br>' +
+    esc(m.deleted_at ? 'This message was deleted' : (m.body || '📎 Media')) +
+    '</div><a href="#" onclick="cancelReply();return false;" style="color:#ff8a8a">✕</a>';
+  document.getElementById('chat-input').focus();
+};
+
+window.cancelReply = function(){
+  window.replyingTo = null;
+  const bar = document.getElementById('chat-reply-bar');
+  if (bar) bar.remove();
 };
 
 async function sendChat(){
@@ -1584,12 +1690,15 @@ async function sendChat(){
   const text = input.value.trim();
   if (!text) return;
   input.value = '';
+  const replyTo = window.replyingTo ? window.replyingTo.id : null;
   const { error } = await supabaseClient.from('messages').insert({
     sender_id: currentMember.id,
     recipient_id: chatWith,
-    body: text
+    body: text,
+    reply_to_id: replyTo
   });
   if (error){ alert('Failed: ' + error.message); input.value = text; return; }
+  cancelReply();
   loadChatMessages();
 }
 
