@@ -836,7 +836,6 @@ function canManageMoney(){
 }
 
 window.payDebt = async function(id, amount) {
-window.payDebt = async function(id, amount) {
   try {
     alert('1: clicked, amount = ' + amount);
     let email = currentMember && currentMember.email;
