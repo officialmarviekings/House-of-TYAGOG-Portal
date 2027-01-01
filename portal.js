@@ -1587,7 +1587,7 @@ window.replyToMessage = function(id){
     bar = document.createElement('div');
     bar.id = 'chat-reply-bar';
     const input = document.getElementById('chat-input');
-    input.parentNode.insertBefore(bar, input);
+        input.parentNode.parentNode.insertBefore(bar, input.parentNode);
   }
   bar.style.cssText = 'background:#172943;border-left:4px solid var(--light-gold);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px;display:flex;justify-content:space-between;gap:10px';
   bar.innerHTML = '<div><b style="color:var(--light-gold)">@' + esc(sender.chat_username || sender.full_name || 'member') + '</b><br>' +
