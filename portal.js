@@ -1495,7 +1495,6 @@ function openChat(memberId){
 }
 
 async function loadChatMessages(){
-async function loadChatMessages(){
   const box = document.getElementById('chat-messages');
   if (!box || !currentMember) return;
   let query = supabaseClient.from('messages').select('*')
