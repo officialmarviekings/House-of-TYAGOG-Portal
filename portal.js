@@ -2020,3 +2020,43 @@ async function loadRings(){
   scan();
   new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
 })();
+/* Fix quote + edit prompt */
+(function(){
+  const style = document.createElement('style');
+  style.textContent =
+    'blockquote{border-left:4px solid var(--light-gold,#d4af37);margin:10px 0;padding:6px 12px;font-style:italic;color:#c9d6f2;background:rgba(255,255,255,.04);border-radius:0 8px 8px 0}' +
+    'div[contenteditable="true"] img{max-width:100%;border-radius:12px}';
+  document.head.appendChild(style);
+
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('[data-val="blockquote"],[data-f="blockquote"]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const editor = document.querySelector('div[contenteditable="true"]');
+    if (!editor) return;
+    editor.focus();
+    const selected = window.getSelection().toString();
+    document.execCommand('insertHTML', false,
+      '<blockquote>' + (selected || 'Quote here') + '</blockquote><p><br></p>');
+    editor.dispatchEvent(new Event('input'));
+  }, true);
+
+  const oldPrompt = window.prompt;
+  window.prompt = function(message, defaultValue){
+    if (typeof defaultValue === 'string' && /<(b|i|u|div|br|p|h3|blockquote|img)[ >]/.test(defaultValue)){
+      const temp = document.createElement('div');
+      temp.innerHTML = defaultValue
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/div>/gi, '\n')
+        .replace(/<\/p>/gi, '\n');
+      const plain = temp.innerText.trim();
+      const result = oldPrompt.call(window, message, plain);
+      if (result === null) return null;
+      if (result.trim() === plain) return defaultValue;
+      return result.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/\n/g, '<br>');
+    }
+    return oldPrompt.call(window, message, defaultValue);
+  };
+})();
