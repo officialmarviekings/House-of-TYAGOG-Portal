@@ -2060,3 +2060,67 @@ async function loadRings(){
     return oldPrompt.call(window, message, defaultValue);
   };
 })();
+/* Edit opens in the editor */
+(function(){
+  let editBtn = null;
+  let answers = null;
+
+  const oldPrompt = window.prompt;
+  window.prompt = function(message, defaultValue){
+    if (answers && answers.length) return answers.shift();
+    return oldPrompt.call(window, message, defaultValue);
+  };
+
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const label = btn.textContent.trim().toUpperCase();
+
+    if (label === 'EDIT' && !answers){
+      e.preventDefault();
+      e.stopPropagation();
+      editBtn = btn;
+
+      let card = btn;
+      for (let i = 0; i < 6 && card.parentElement; i++){
+        card = card.parentElement;
+        if ((card.innerText || '').length > 80) break;
+      }
+      const titleEl = card.querySelector('h1,h2,h3,h4,strong,b');
+      const title = titleEl ? titleEl.innerText.trim() : '';
+      let body = card.innerHTML
+        .replace(/<button[\s\S]*?<\/button>/gi, '');
+      if (titleEl) body = body.replace(titleEl.outerHTML, '');
+
+      const titleInput = document.querySelector('input[placeholder="Title"]');
+      const editor = document.querySelector('div[contenteditable="true"]');
+      const postBtn = Array.from(document.querySelectorAll('button'))
+        .find(b => b.textContent.trim().toUpperCase() === 'POST');
+
+      if (titleInput) titleInput.value = title;
+      if (editor){
+        editor.innerHTML = body;
+        editor.dispatchEvent(new Event('input'));
+      }
+      if (postBtn) postBtn.textContent = 'SAVE EDIT';
+      window.scrollTo({top:0, behavior:'smooth'});
+      return;
+    }
+
+    if (label === 'SAVE EDIT' && editBtn){
+      e.preventDefault();
+      e.stopPropagation();
+      const titleInput = document.querySelector('input[placeholder="Title"]');
+      const editor = document.querySelector('div[contenteditable="true"]');
+      answers = [
+        titleInput ? titleInput.value : '',
+        editor ? editor.innerHTML : ''
+      ];
+      btn.textContent = 'POST';
+      const target = editBtn;
+      editBtn = null;
+      target.click();
+      setTimeout(function(){ answers = null; }, 500);
+    }
+  }, true);
+})();
