@@ -1938,3 +1938,85 @@ async function loadRings(){
   scan();
   new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
 })();
+/* Markdown shortcuts, slash menu, inline image */
+(function(){
+  function addExtras(editor){
+    if (editor.dataset.extrasDone) return;
+    editor.dataset.extrasDone = '1';
+
+    const imgBtn = document.createElement('button');
+    imgBtn.type = 'button';
+    imgBtn.textContent = '🖼 Image';
+    imgBtn.style.cssText = 'background:#172943;color:#fff;border:1px solid #2a3f6b;border-radius:8px;padding:8px 12px;font-size:15px;margin:6px 0';
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.style.display = 'none';
+    imgBtn.onclick = function(){ fileInput.click(); };
+    fileInput.onchange = function(){
+      const file = fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(){
+        editor.focus();
+        document.execCommand('insertImage', false, reader.result);
+        editor.dispatchEvent(new Event('input'));
+      };
+      reader.readAsDataURL(file);
+    };
+    editor.parentNode.insertBefore(imgBtn, editor);
+    editor.parentNode.insertBefore(fileInput, editor);
+
+    const menu = document.createElement('div');
+    menu.style.cssText = 'display:none;background:#172943;border-radius:12px;padding:8px;margin:6px 0';
+    menu.innerHTML =
+      '<div data-f="h3" style="padding:10px">Heading</div>' +
+      '<div data-f="p" style="padding:10px">Normal text</div>' +
+      '<div data-f="blockquote" style="padding:10px">Quote</div>' +
+      '<div data-c="insertUnorderedList" style="padding:10px">• Bullet list</div>' +
+      '<div data-c="insertOrderedList" style="padding:10px">1. Number list</div>';
+    editor.parentNode.insertBefore(menu, editor);
+    menu.querySelectorAll('div').forEach(function(item){
+      item.onclick = function(){
+        editor.innerHTML = editor.innerHTML.replace(/\/$/, '');
+        editor.focus();
+        if (item.dataset.f) document.execCommand('formatBlock', false, item.dataset.f);
+        if (item.dataset.c) document.execCommand(item.dataset.c, false, null);
+        menu.style.display = 'none';
+        editor.dispatchEvent(new Event('input'));
+      };
+    });
+
+    editor.addEventListener('input', function(){
+      const text = editor.innerText || '';
+      menu.style.display = text.endsWith('/') ? 'block' : 'none';
+
+      let html = editor.innerHTML;
+      const bold = html.match(/\*\*([^*]+)\*\*$/);
+      const italic = html.match(/(^|[^*])\*([^*]+)\*$/);
+      if (bold){
+        editor.innerHTML = html.replace(/\*\*([^*]+)\*\*$/, '<b>$1</b>&nbsp;');
+        placeCursorEnd(editor);
+      } else if (italic){
+        editor.innerHTML = html.replace(/\*([^*]+)\*$/, '<i>$1</i>&nbsp;');
+        placeCursorEnd(editor);
+      }
+    });
+  }
+
+  function placeCursorEnd(el){
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    el.dispatchEvent(new Event('input'));
+  }
+
+  function scan(){
+    document.querySelectorAll('div[contenteditable="true"]').forEach(addExtras);
+  }
+  scan();
+  new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
+})();
