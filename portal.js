@@ -1879,3 +1879,62 @@ async function loadRings(){
     ringCard(percent, 'My Attendance', sub) +
         ringCard(bestPercent, 'Best Classroom Score', bestSub);
 }
+/* Rich text editor for Constitution */
+(function(){
+  function setupEditor(textarea){
+    if (textarea.dataset.richDone) return;
+    textarea.dataset.richDone = '1';
+
+    const toolbar = document.createElement('div');
+    toolbar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';
+    toolbar.innerHTML =
+      '<button type="button" data-cmd="bold"><b>B</b></button>' +
+      '<button type="button" data-cmd="italic"><i>I</i></button>' +
+      '<button type="button" data-cmd="underline"><u>U</u></button>' +
+      '<button type="button" data-cmd="formatBlock" data-val="h3">Heading</button>' +
+      '<button type="button" data-cmd="formatBlock" data-val="p">Normal</button>' +
+      '<button type="button" data-cmd="insertUnorderedList">• List</button>' +
+      '<button type="button" data-cmd="insertOrderedList">1. List</button>' +
+      '<button type="button" data-cmd="formatBlock" data-val="blockquote">Quote</button>';
+    toolbar.querySelectorAll('button').forEach(function(btn){
+      btn.style.cssText = 'background:#172943;color:#fff;border:1px solid #2a3f6b;border-radius:8px;padding:8px 12px;font-size:15px';
+      btn.onmousedown = function(e){ e.preventDefault(); };
+      btn.onclick = function(){
+        document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+        editor.focus();
+        sync();
+      };
+    });
+
+    const editor = document.createElement('div');
+    editor.contentEditable = 'true';
+    editor.innerHTML = textarea.value || '';
+    editor.style.cssText = 'background:#13233f;border:1px solid #2a3f6b;border-radius:12px;padding:14px;min-height:140px;color:#fff;line-height:1.6';
+
+    function sync(){ textarea.value = editor.innerHTML; }
+    editor.oninput = sync;
+    editor.onblur = sync;
+
+    textarea.parentNode.insertBefore(toolbar, textarea);
+    textarea.parentNode.insertBefore(editor, textarea);
+    textarea.style.display = 'none';
+  }
+
+  function showFormatted(){
+    document.querySelectorAll('div,p').forEach(function(el){
+      if (el.dataset.richShown || el.children.length) return;
+      const text = el.textContent || '';
+      if (/<(b|i|u|strong|em|h3|ul|ol|li|blockquote|br|p)[ >]/.test(text)){
+        el.dataset.richShown = '1';
+        el.innerHTML = text;
+      }
+    });
+  }
+
+  function scan(){
+    document.querySelectorAll('textarea[placeholder="Write here..."]').forEach(setupEditor);
+    showFormatted();
+  }
+  scan();
+  new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
+})();
