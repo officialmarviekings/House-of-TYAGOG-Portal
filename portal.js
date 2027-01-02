@@ -2124,3 +2124,43 @@ async function loadRings(){
     }
   }, true);
 })();
+/* Fix shortcuts inside edited posts */
+(function(){
+  document.addEventListener('input', function(e){
+    const editor = e.target.closest('div[contenteditable="true"]');
+    if (!editor) return;
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const node = sel.anchorNode;
+    if (!node || node.nodeType !== 3) return;
+
+    const text = node.textContent.slice(0, sel.anchorOffset);
+    let match = text.match(/\*\*([^*]+)\*\*$/);
+    let tag = 'b';
+    if (!match){
+      match = text.match(/(^|[^*])\*([^*]+)\*$/);
+      tag = 'i';
+      if (match) match = [match[0].slice(match[1].length), match[2]];
+    }
+    if (!match) return;
+
+    const start = sel.anchorOffset - match[0].length;
+    const range = document.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, sel.anchorOffset);
+    range.deleteContents();
+
+    const el = document.createElement(tag);
+    el.textContent = match[1];
+    range.insertNode(el);
+
+    const space = document.createTextNode('\u00A0');
+    el.after(space);
+    const newRange = document.createRange();
+    newRange.setStartAfter(space);
+    newRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+    editor.dispatchEvent(new Event('input'));
+  }, true);
+})();
